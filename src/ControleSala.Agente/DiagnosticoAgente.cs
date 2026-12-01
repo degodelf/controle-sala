@@ -25,6 +25,13 @@ static class DiagnosticoAgente
         sb.AppendLine($"Windows: {RuntimeInformation.OSDescription}");
         var ligado = TimeSpan.FromMilliseconds(Environment.TickCount64);
         sb.AppendLine($"Ligado há: {(int)ligado.TotalHours} h {ligado.Minutes} min");
+        try
+        {
+            foreach (var (nome, principal, ativa) in CapturaGdi.PlacasDeVideo())
+                sb.AppendLine($"Placa de vídeo: {nome}{(principal ? " (principal)" : "")}{(ativa ? "" : " (sem monitor)")}");
+        }
+        catch (Exception ex) { sb.AppendLine($"Placa de vídeo: (não foi possível ler: {ex.Message})"); }
+        sb.AppendLine($"Captura da tela: {(Programa.CapturaSimples ? "simples (a placa de vídeo não aceita a rápida)" : "rápida")}");
         Tentar(sb, "Placas de rede", Rede);
         Tentar(sb, $"Eventos de erro/aviso do Windows (últimos {PeriodoEventos.TotalDays:0} dias, mais recentes primeiro)", Eventos);
         string pastaLogs = Path.Combine(Path.GetDirectoryName(ConfigAgente.CaminhoPadrao)!, "logs");

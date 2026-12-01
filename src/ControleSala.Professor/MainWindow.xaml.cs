@@ -502,6 +502,10 @@ public partial class MainWindow : Window
         => Comando(AcaoComando.Logoff, "Encerrar a sessão (logoff)",
             confirmar: "Encerrar a sessão dos computadores selecionados? Os alunos verão um aviso de 20 segundos antes.");
 
+    /// <summary>Tela preta por o PC ter perdido o monitor: reinicia o vídeo dele (como Win + Ctrl + Shift + B), sem reiniciar o PC.</summary>
+    void ReativarTela_Click(object sender, RoutedEventArgs e)
+        => Comando(AcaoComando.ReativarTela, "Reativar a tela");
+
     void ComandoSilenciar_Click(object sender, RoutedEventArgs e)
         => Comando(AcaoComando.Silenciar, "Silenciar o som", "1");
 
@@ -672,7 +676,7 @@ public partial class MainWindow : Window
             if (t.Conexao.Modo == ModoVideo.Miniatura)
                 t.AtualizarImagem();
             t.AtualizarEstado();
-            t.AtualizarJogos();
+            t.AtualizarSelos();
             if (t.Conexao.EstadoVisivel == EstadoConexao.Online) online++;
             // Guarda o MAC assim que chega (para Wake-on-LAN), a não ser que a conexão tenha caído em outro PC que pegou este IP.
             if (t.Conexao.Mac is { } mac && t.Conexao.NomeDoAgente is { } conectado && !_sala.EhOutroPc(t.Conexao.Dados, conectado))

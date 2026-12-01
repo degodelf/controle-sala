@@ -74,6 +74,10 @@ sealed unsafe partial class ConexaoComputador : IDisposable
     /// <summary>Como estão os jogos neste PC (null = agente antigo, que não conta). <c>Ate</c> é o horário deste PC.</summary>
     public sealed record JogosNoPc(SituacaoJogos Situacao, DateTime? AteUtc);
     public volatile JogosNoPc? Jogos;
+
+    int _internet = -1;
+    /// <summary>Como está a internet neste PC (null = agente antigo, que não conta).</summary>
+    public SituacaoInternet? Internet => Volatile.Read(ref _internet) is var v and >= 0 ? (SituacaoInternet)v : null;
     /// <summary>Esta conexão já está aberta há tempo de sobra para o agente ter dito a versão dele?</summary>
     public bool TeveTempoDeInformarVersao => Environment.TickCount64 - Volatile.Read(ref _onlineDesde) > 15_000;
     /// <summary>Nome escolhido na instalação daquele PC; null até chegar (ou se ninguém escolheu).</summary>
@@ -279,6 +283,10 @@ sealed unsafe partial class ConexaoComputador : IDisposable
                 case TipoMensagem.EstadoJogos:
                     if (Protocolo.LerEstadoJogos(buffer.AsSpan(0, msg.Tamanho)) is { } jogos)
                         Jogos = new(jogos.Situacao, jogos.SegundosRestantes is { } s ? DateTime.UtcNow.AddSeconds(s) : null);
+                    break;
+                case TipoMensagem.EstadoInternet:
+                    if (Protocolo.LerEstadoInternet(buffer.AsSpan(0, msg.Tamanho)) is { } internet)
+                        Volatile.Write(ref _internet, (int)internet);
                     break;
                 case TipoMensagem.VersaoAgente:
                     VersaoAgente = Protocolo.LerVersaoAgente(buffer.AsSpan(0, msg.Tamanho));

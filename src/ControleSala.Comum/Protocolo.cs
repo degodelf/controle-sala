@@ -70,6 +70,8 @@ public enum TipoMensagem : byte
     EstadoJogos = 43,
     /// <summary>Professor → agente: [string] opções dos jogos (<see cref="ArgumentosJogos.Config"/>), ao conectar e quando mudam.</summary>
     ConfigJogos = 44,
+    /// <summary>Agente → professor: [string] como está a internet neste PC (<see cref="EstadoInternet"/>), ao conectar e quando muda.</summary>
+    EstadoInternet = 45,
 }
 
 public enum ArquivoConfigTipo : byte { PapelDeParede = 0, ImagemLimpeza = 1 }
@@ -107,6 +109,8 @@ public enum AcaoComando : byte
     BloquearJogos = 18,
     /// <summary>Libera os jogos, de vez ou por um tempo. Argumento: <see cref="ArgumentosJogos.Liberar"/>.</summary>
     LiberarJogos = 19,
+    /// <summary>Reinicia o vídeo do PC (como Win + Ctrl + Shift + B) quando a tela fica preta por ter perdido o monitor.</summary>
+    ReativarTela = 20,
 }
 
 public readonly record struct Comando(uint Id, AcaoComando Acao, string Argumento);
@@ -331,6 +335,11 @@ public static class Protocolo
         Montar(TipoMensagem.EstadoJogos, Encoding.UTF8.GetBytes(estado.Serializar()));
 
     public static EstadoJogos? LerEstadoJogos(ReadOnlySpan<byte> corpo) => EstadoJogos.Ler(Encoding.UTF8.GetString(corpo));
+
+    public static byte[] MontarEstadoInternet(SituacaoInternet situacao) =>
+        Montar(TipoMensagem.EstadoInternet, Encoding.UTF8.GetBytes(EstadoInternet.Serializar(situacao)));
+
+    public static SituacaoInternet? LerEstadoInternet(ReadOnlySpan<byte> corpo) => EstadoInternet.Ler(Encoding.UTF8.GetString(corpo));
 
     public static byte[] MontarConfigJogos(string config) => Montar(TipoMensagem.ConfigJogos, Encoding.UTF8.GetBytes(config));
 

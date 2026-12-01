@@ -92,6 +92,7 @@
                 <MenuItem Header="Desligar os computadores..." Click="ComandoDesligar_Click"/>
                 <MenuItem Header="Reiniciar os computadores..." Click="ComandoReiniciar_Click"/>
                 <MenuItem Header="Encerrar a sessão (logoff)..." Click="ComandoLogoff_Click"/>
+                <MenuItem Header="Reativar a tela (tela preta)..." Click="ReativarTela_Click"/>
                 <Separator/>
                 <MenuItem Header="Limpeza automática (configurar)..." Click="Limpeza_Click">
                     <MenuItem.Icon><Path Style="{StaticResource Icone}" Data="{StaticResource IconeLimpeza}"/></MenuItem.Icon>
@@ -252,6 +253,8 @@
                                 <MenuItem Header="Desligar os computadores..." Click="ComandoDesligar_Click"/>
                                 <MenuItem Header="Reiniciar os computadores..." Click="ComandoReiniciar_Click"/>
                                 <MenuItem Header="Encerrar a sessão (logoff)..." Click="ComandoLogoff_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Reativar a tela (tela preta)..." Click="ReativarTela_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                         <StackPanel>
@@ -354,6 +357,7 @@
                                         <MenuItem Header="Ligar" Click="WakeOnLan_Click"/>
                                         <MenuItem Header="Desligar..." Click="ComandoDesligar_Click"/>
                                         <MenuItem Header="Reiniciar..." Click="ComandoReiniciar_Click"/>
+                                        <MenuItem Header="Reativar a tela (tela preta)" Click="ReativarTela_Click"/>
                                         <Separator/>
                                         <MenuItem Header="Limpar agora..." Click="LimparAgora_Click"/>
                                     </ContextMenu>
@@ -368,12 +372,22 @@
                                             <TextBlock Text="{Binding Mensagem}" Foreground="#CCCCCC" Margin="10"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        TextWrapping="Wrap" TextAlignment="Center"/>
-                                            <!-- Jogos liberados neste PC (some quando estão bloqueados). -->
-                                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="7" Padding="7,2,8,3"
-                                                    CornerRadius="9" Background="#E02E7D32" IsHitTestVisible="False"
-                                                    Visibility="{Binding JogosLiberados, Converter={StaticResource BoolVis}}">
-                                                <TextBlock Text="{Binding TextoJogos}" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
-                                            </Border>
+                                            <!-- Selos: jogos (controle) e internet (globo). Verde = liberado, vermelho = bloqueado. -->
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                        Margin="0,6,6,0" IsHitTestVisible="False">
+                                                <Border CornerRadius="10" Background="#E01B1C1F" Padding="5,3" Margin="4,0,0,0"
+                                                        Visibility="{Binding MostrarJogos, Converter={StaticResource BoolVis}}">
+                                                    <Path Data="{StaticResource IconeJogos}" Stroke="{Binding CorJogos}" StrokeThickness="1.9"
+                                                          Width="17" Height="17" Stretch="Uniform" StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                                </Border>
+                                                <Border CornerRadius="10" Background="#E01B1C1F" Padding="5,3" Margin="4,0,0,0"
+                                                        Visibility="{Binding MostrarInternet, Converter={StaticResource BoolVis}}">
+                                                    <Path Data="{StaticResource IconeInternet}" Stroke="{Binding CorInternet}" StrokeThickness="1.9"
+                                                          Width="17" Height="17" Stretch="Uniform" StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                                </Border>
+                                            </StackPanel>
                                         </Grid>
                                         <DockPanel Background="{DynamicResource PincelSuperficie2}">
                                             <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Fill="{Binding CorEstado}" Margin="9,0,7,0"/>

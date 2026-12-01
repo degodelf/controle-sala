@@ -39,6 +39,45 @@ public static class CatalogoJogos
         "battle.net", "blizzard.com", "ea.com", "ubisoft.com", "ubi.com", "gog.com",
         // jogos que rodam pela nuvem (o now.gg é o jeito comum de jogar Roblox sem instalar)
         "now.gg", "nowgg.me", "xbox.com", "geforcenow.com", "boosteroid.com", "cloudmoonapp.com", "easyfun.gg",
+        "luna.amazon.com", "shadow.tech", "bluestacks.com", "gameloop.com",
+        // mais sites de joguinhos (Brasil e fora)
+        "jogosonline.com.br", "jogosdemeninas.com.br", "jogosdemenina.com.br", "jogos.com.br", "ojogos.com",
+        "jogosgratisonline.com.br", "jogosonlinegratis.com.br", "gamevicio.com", "jogos.click", "jogostop.com.br",
+        "yiv.com", "kiz10.com", "kizi10.com", "a10.com", "arkadium.com", "girlsgogames.com", "girlsgogames.com.br",
+        "gamesgames.com.br", "juegos.com", "minijuegos.com", "juegosjuegos.com", "1001juegos.com", "zigiz.com",
+        "gamepix.games", "games.co.uk", "bgames.com", "gamesbx.com", "gamezop.com", "playpager.com", "pacogames.com",
+        "freegames.org", "onlinegames.io", "now.games", "gamekit.com",
+        "flipline.com", "papasgames.io", "orteil.dashnet.org", "play2048.co", "tetris.com", "jstris.jezevec10.com",
+        "tetr.io", "slowroads.io", "retrobowl.me", "geometrydash.io", "slopegame.io", "subwaysurfers.com",
+        "stumbleguys.com", "pogo.com", "spilgames.com", "cookieclicker.com",
+        // mais jogos .io e de navegador
+        "survev.io", "bonk.io", "evowars.io", "warbrokers.io", "mope.io", "narrow.one", "voxiom.io", "minefun.io",
+        "craftnite.io", "veck.io", "lolbeans.io", "kour.io", "starblast.io", "defly.io",
+        "tribals.io", "copter.io", "garticphone.com", "1v1.school", "justbuild.lol",
+        "buildroyale.io", "repuls.io", "deadshot.io", "ships3d.io", "battledudes.io", "stabfish.io", "gats.io",
+        // Minecraft "pirata" de navegador
+        "eaglercraft.com", "eaglercraft.dev", "eaglercraft.net",
+        // jogos de cartas e salas online, mais .io e lojas
+        "megajogos.com.br", "jogatina.com", "jklm.fun", "florr.io", "zombs.io", "arras.io", "sploop.io", "hordes.io",
+        "hexanaut.io", "yorg.io", "rockstargames.com", "playstation.com", "nintendo.com", "hoyoverse.com", "mihoyo.com",
+        "gameforge.com", "wargaming.net", "worldoftanks.com", "supercell.com", "king.com", "zynga.com", "playtika.com",
+        "habbo.com.br", "habbo.com", "wizard101.com", "toontownrewritten.com", "pixelgunserver.com", "drifthunters.io",
+        // jogos competitivos e famosos (site, loja e conta)
+        "counter-strike.net", "dota2.com", "pubg.com", "callofduty.com", "rocketleague.com", "fallguys.com",
+        "mobilelegends.com", "pokemonshowdown.com", "pokerogue.net", "ninjakiwi.com", "nitrome.com", "steamunlocked.net",
+        // mais portais de joguinhos
+        "funnygames.org", "funnygames.com.br", "minijogos.com.br", "minijogos.com", "miniplay.com", "gamezhero.com",
+        "bigfishgames.com", "shockwave.com", "notdoppler.com", "crazymonkeygames.com", "gahe.com",
+        "cartoonnetwork.com.br", "wings.io", "lordz.io", "brutal.io", "spinz.io",
+        // jogos retrô (emuladores de Nintendinho, Super Nintendo, Mega Drive, Game Boy, DOS... no navegador) e sites de ROMs
+        "playemulator.com", "retrogames.cc", "retrogames.cz", "playretrogames.com", "emulatorgames.online", "emulatorgames.net",
+        "emulator.online", "myemulator.online", "nesbox.com", "classicreload.com", "playclassic.games", "dos.zone",
+        "playdosgames.com", "game-oldies.com", "webrcade.com", "emulatorjs.org", "gba.ninja", "snesfun.com",
+        "vimm.net", "coolrom.com", "romsfun.com", "romspedia.com", "romsgames.net", "cdromance.org",
+        // xadrez, paciência, campo minado, sudoku e jogos de lógica (bloqueados também, a pedido)
+        "chess.com", "lichess.org", "chess24.com", "chesskid.com", "chesstempo.com", "playchess.com", "sparkchess.com",
+        "rachacuca.com.br", "solitr.com", "247solitaire.com", "solitaired.com", "worldofsolitaire.com", "cardgames.io",
+        "minesweeper.online", "minesweeperonline.com", "sudoku.com", "websudoku.com",
     ];
 
     /// <summary>Jogos instalados (nome do processo, sem .exe): fechados na hora e enquanto os jogos estiverem bloqueados.</summary>
@@ -58,8 +97,8 @@ public static class CatalogoJogos
     public static IReadOnlyList<string> Educativos { get; } =
     [
         "escolagames.com.br", "wordwall.net", "kahoot.it", "kahoot.com", "scratch.mit.edu", "code.org", "geogebra.org",
-        "education.minecraft.net", "khanacademy.org", "quizizz.com", "typingclub.com", "duolingo.com", "chess.com", "lichess.org",
-        "geoguessr.com", "rachacuca.com.br", "studio.code.org", "phet.colorado.edu", "tinkercad.com", "makecode.microbit.org",
+        "education.minecraft.net", "khanacademy.org", "quizizz.com", "typingclub.com", "duolingo.com",
+        "geoguessr.com", "studio.code.org", "phet.colorado.edu", "tinkercad.com", "makecode.microbit.org",
     ];
 
     // Enquanto os jogos estão bloqueados, o nome do site também conta: pega as cópias do Friv e os "unblocked games".
@@ -67,6 +106,10 @@ public static class CatalogoJogos
     [
         "friv", "poki", "unblocked", "crazygames", "coolmath", "jogos360", "clickjogos", "1001jogos", "miniclip",
         "roblox", "rbxcdn", "krunker", "slither", "shellshock", "fortnite", "gamedistribution", "gamemonetize", "joguinhos",
+        "eaglercraft", "jogosonline", "jogosdemenina", "girlsgogames", "1001juego", "minijuego", "kizi10", "kiz10",
+        "subwaysurfer", "geometrydash", "slopegame", "retrobowl", "cookieclicker", "stumbleguys", "nowgg", "freefire", "fnaf", "bloons", "pokerogue",
+        "retrogame", "playemulator", "emulatorgame", "emulatorjs", "romsgame", "playretro",
+        "xadrez", "chess", "solitaire", "paciencia", "freecell", "minesweeper", "campominado", "sudoku", "mahjong",
     ];
 
     static readonly (List<string> Dominios, List<string> Terminacoes) _listas = Comum.Sites.SepararTudo(string.Join(",", Sites));
@@ -110,12 +153,13 @@ public readonly record struct EstadoJogos(SituacaoJogos Situacao, int? SegundosR
         _ => "nunca",
     };
 
-    /// <summary>O selo no quadrinho do PC: "🎮 Liberado" (de vez) ou "🎮 12 min" (o que falta, arredondado para cima).</summary>
-    public static string TextoDoSelo(DateTime? ateUtc, DateTime agoraUtc)
+    /// <summary>Para a dica do PC na grade: "jogos bloqueados", "jogos liberados" ou "jogos liberados por mais 12 min".</summary>
+    public static string Descrever(SituacaoJogos situacao, DateTime? ateUtc, DateTime agoraUtc)
     {
-        if (ateUtc is not { } ate) return "🎮 Liberado";
-        int minutos = (int)Math.Ceiling((ate - agoraUtc).TotalMinutes);
-        return minutos <= 1 ? "🎮 1 min" : $"🎮 {minutos} min";
+        if (situacao == SituacaoJogos.Bloqueados) return "jogos bloqueados";
+        if (situacao != SituacaoJogos.Liberados || ateUtc is not { } ate) return "jogos liberados"; // nunca bloqueados = liberados
+        int minutos = Math.Max(1, (int)Math.Ceiling((ate - agoraUtc).TotalMinutes));
+        return $"jogos liberados por mais {minutos} min";
     }
 
     public static EstadoJogos? Ler(string? texto)
@@ -140,7 +184,10 @@ public static class ArgumentosJogos
     public static string Liberar(int minutos) => minutos > 0 ? $"minutos={Math.Min(minutos, MaximoMinutos)}" : "";
     public static string Config(bool bloquearAoLigar) => bloquearAoLigar ? "ligar=1" : "ligar=0";
 
-    public static (bool FecharNavegador, int Minutos, bool? BloquearAoLigar) Ler(string? argumento)
+    /// <summary>O que veio no comando.</summary>
+    public sealed record Lidos(bool FecharNavegador, int Minutos, bool? BloquearAoLigar);
+
+    public static Lidos Ler(string? argumento)
     {
         bool navegador = false;
         int minutos = 0;
@@ -155,7 +202,7 @@ public static class ArgumentosJogos
                 case "ligar": ligar = valor == "1"; break;
             }
         }
-        return (navegador, minutos, ligar);
+        return new(navegador, minutos, ligar);
     }
 }
 

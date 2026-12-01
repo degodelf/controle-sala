@@ -54,6 +54,7 @@ static partial class Programa
         if (opcoes.CartaoCaptura != null) return Bandeja.CapturarCartao(opcoes.CartaoCaptura);
         if (opcoes.DefinirPapel != null) return LimpezaExecutor.DefinirPapelDeParede(opcoes.DefinirPapel) ? 0 : 1;
         if (opcoes.DefinirNome != null) return DefinirNomeDoPc(opcoes.DefinirNome);
+        if (opcoes.TestarCaptura != null) return TestarCaptura(opcoes, opcoes.TestarCaptura);
         if (opcoes.Limpar)
         {
             InterfaceAgente.Iniciar();
@@ -180,6 +181,7 @@ static partial class Programa
             agendador = AgendadorLimpeza.Iniciar(); // limpeza agendada: avisa o aluno e limpa, aqui na sessão
             FiltroAgente.Iniciar(); // apostas e +18 sempre bloqueados (só no agente instalado, que roda como SYSTEM)
             JogosAgente.Iniciar(servidor); // botão Jogos do professor: retoma o bloqueio guardado
+            InternetAgente.Iniciar(servidor); // ícone da internet na grade do professor
         }
 
         // Copiar e colar com o professor, enquanto ele estiver com esta tela aberta.
@@ -252,16 +254,79 @@ static partial class Programa
         }
     }
 
+    static volatile bool _capturaSimples;
+
+    /// <summary>A captura está no plano B (placa de vídeo antiga). Aparece no diagnóstico.</summary>
+    internal static bool CapturaSimples => _capturaSimples;
+    static int _naoSuportada;
+    static string? _ultimoErro;
+    static long _ultimoErroEm;
+    static int _erroRepetido;
+
+    /// <summary>
+    /// A captura rápida (placa de vídeo); se a placa responder "não suportado" várias vezes seguidas (PCs antigos), passa para a
+    /// simples e fica nela até o agente reiniciar. "Acesso negado" (tela de login, UAC) não conta: é passageiro.
+    /// </summary>
+    static (Captura Captura, FluxoVideo Sondagem) CriarCaptura(Opcoes o)
+    {
+        if (o.Captura == "simples" || _capturaSimples) return ComSondagem(new CapturaGdi(), o);
+        try
+        {
+            var resultado = ComSondagem(new CapturaDxgi(), o);
+            _naoSuportada = 0;
+            return resultado;
+        }
+        catch (Exception ex) when (o.Captura == "auto" && NaoSuportada(ex))
+        {
+            if (++_naoSuportada < 5) throw;
+            _capturaSimples = true;
+            Log("A placa de vídeo deste PC não aceita a captura rápida (o Windows responde \"não suportado\"): " +
+                "usando a captura simples, que usa mais o processador.");
+            return ComSondagem(new CapturaGdi(), o);
+        }
+    }
+
+    /// <summary>Cria o fluxo completo já na partida: confirma qual encoder funciona neste PC antes de avisar o professor.</summary>
+    static (Captura, FluxoVideo) ComSondagem(Captura captura, Opcoes o)
+    {
+        try
+        {
+            return (captura, new FluxoVideo(captura, ModoVideo.Completo, captura.Largura, captura.Altura, o.Fps, o.Kbps, o.Encoder));
+        }
+        catch
+        {
+            captura.Dispose();
+            throw;
+        }
+    }
+
+    // DXGI_ERROR_UNSUPPORTED, E_NOINTERFACE (sem vídeo no Direct3D 11) e DXGI_ERROR_NOT_FOUND (placa sem saída utilizável).
+    static bool NaoSuportada(Exception ex) => (uint)ex.HResult is 0x887A0004 or 0x80004002 or 0x887A0002;
+
+    /// <summary>O mesmo erro a cada segundo enchia o agente.log: repete no máximo a cada 10 minutos, com a contagem.</summary>
+    static void LogErroDaCaptura(string mensagem)
+    {
+        long agora = Environment.TickCount64;
+        if (mensagem == _ultimoErro && agora - _ultimoErroEm < 600_000)
+        {
+            _erroRepetido++;
+            return;
+        }
+        string repeticoes = mensagem == _ultimoErro && _erroRepetido > 0 ? $" (repetiu {_erroRepetido}x nos últimos 10 min)" : "";
+        Log($"ERRO: {mensagem.Trim()}{repeticoes}");
+        _ultimoErro = mensagem;
+        _ultimoErroEm = agora;
+        _erroRepetido = 0;
+    }
+
     static void Executar(ServidorVideo servidor, Opcoes opcoes)
     {
         while (_rodando)
         {
             try
             {
-                using var captura = new CapturaDxgi();
-
-                // Cria o fluxo completo já na partida: confirma qual encoder funciona neste PC antes de avisar o professor.
-                var sondagem = new FluxoVideo(captura, ModoVideo.Completo, captura.Largura, captura.Altura, opcoes.Fps, opcoes.Kbps, opcoes.Encoder);
+                var (captura, sondagem) = CriarCaptura(opcoes);
+                using var _ = captura;
                 string encoder = sondagem.NomeEncoder;
                 Log($"Tela {captura.Largura}x{captura.Altura} | GPU: {captura.Adaptador} | encoder: {encoder}");
 
@@ -278,10 +343,60 @@ static partial class Programa
             }
             catch (Exception ex) when (_rodando)
             {
-                Log($"ERRO: {ex.Message}");
+                LogErroDaCaptura(ex.Message);
                 Thread.Sleep(1000);
             }
         }
+    }
+
+    /// <summary>
+    /// --testar-captura: captura e codifica uma imagem da tela, decodifica de volta e grava o H.264 (&lt;arquivo&gt;) e a imagem
+    /// decodificada em BGRA (&lt;arquivo&gt;.bgra, com "largura altura" em &lt;arquivo&gt;.txt). Serve para conferir a captura num PC.
+    /// </summary>
+    static unsafe int TestarCaptura(Opcoes o, string arquivo)
+    {
+        FFmpegNativo.Inicializar();
+        using Captura captura = o.Captura == "simples" ? new CapturaGdi() : new CapturaDxgi();
+        using var saida = captura.CriarSaida(captura.Largura, captura.Altura, qualidade: true);
+        using var codificador = new CodificadorH264(saida.Largura, saida.Altura, 10, 4000, o.Encoder, gop: 1);
+        var relogio = Stopwatch.StartNew();
+        while (!captura.Capturar(200) && relogio.ElapsedMilliseconds < 5000) { }
+        if (!captura.TemImagem) { Console.WriteLine("Nenhuma imagem capturada em 5 s."); return 2; }
+
+        using var h264 = File.Create(arquivo);
+        using var decodificador = new DecodificadorH264();
+        byte* destino = null;
+        int largura = 0, altura = 0;
+        try
+        {
+            for (int i = 0; i < 5 && destino == null; i++)
+            {
+                saida.Atualizar();
+                saida.CopiarPara(codificador.PrepararQuadro());
+                codificador.Codificar(i + 1, true, (dados, tamanho, _) =>
+                {
+                    h264.Write(new ReadOnlySpan<byte>(dados, tamanho));
+                    decodificador.Decodificar(dados, tamanho, (int l, int a, out int stride) =>
+                    {
+                        largura = l;
+                        altura = a;
+                        stride = l * 4;
+                        if (destino == null) destino = (byte*)System.Runtime.InteropServices.NativeMemory.Alloc((nuint)(l * a * 4));
+                        return destino;
+                    });
+                });
+            }
+            if (destino == null) { Console.WriteLine("O encoder não devolveu nenhum quadro."); return 3; }
+            File.WriteAllBytes(arquivo + ".bgra", new ReadOnlySpan<byte>(destino, largura * altura * 4).ToArray());
+        }
+        finally
+        {
+            if (destino != null) System.Runtime.InteropServices.NativeMemory.Free(destino);
+        }
+        File.WriteAllText(arquivo + ".txt", $"{largura} {altura}");
+        Console.WriteLine($"Captura {captura.Adaptador} | {captura.Largura}x{captura.Altura} | encoder {codificador.Nome} | " +
+                          $"{h264.Length} bytes de H.264 | imagem decodificada {largura}x{altura}");
+        return 0;
     }
 
     static ConfigSala? CarregarSala(Opcoes o)
@@ -363,6 +478,7 @@ static partial class Programa
         Console.WriteLine(msg);
         FiltroAgente.Remover();
         JogosAgente.Remover();
+        InternetAgente.Remover();
         ConfigLimpezaAgente.RemoverAgendamento();
         Console.WriteLine("Limpeza agendada removida.");
         return ok ? 0 : 1;
@@ -371,7 +487,7 @@ static partial class Programa
     /// <summary>--senha ou, se não vier, a variável de ambiente CONTROLESALA_SENHA (o instalador usa esta, para a senha não aparecer na linha de comando).</summary>
     static string SenhaDe(Opcoes o) => o.Senha ?? Environment.GetEnvironmentVariable("CONTROLESALA_SENHA") ?? "";
 
-    static FluxoVideo CriarFluxo(CapturaDxgi captura, ModoVideo modo, Opcoes o, string encoder)
+    static FluxoVideo CriarFluxo(Captura captura, ModoVideo modo, Opcoes o, string encoder)
     {
         if (modo == ModoVideo.Completo)
             return new FluxoVideo(captura, modo, captura.Largura, captura.Altura, o.Fps, o.Kbps, encoder);
@@ -389,7 +505,7 @@ static partial class Programa
         }
     }
 
-    static void Transmitir(CapturaDxgi captura, ServidorVideo servidor, Opcoes opcoes, string encoder, FluxoVideo sondagem)
+    static void Transmitir(Captura captura, ServidorVideo servidor, Opcoes opcoes, string encoder, FluxoVideo sondagem)
     {
         // Só existe fluxo para o modo que algum professor está pedindo; fluxo sem uso por 5 s é desligado.
         var fluxos = new Dictionary<ModoVideo, FluxoVideo> { [ModoVideo.Completo] = sondagem };
@@ -515,7 +631,7 @@ sealed record Opcoes(int Porta, bool Rede, int Fps, int Kbps, string Encoder,
     int MiniaturaLargura, int MiniaturaFps, int MiniaturaKbps, string[] Anunciar,
     string? Sala, string? Senha, string? ImportarSala, string? VerificarSala, string? Saida,
     bool Servico, bool Sessao, string? CartaoCaptura, string? PastaRecebidos, string? DefinirPapel, bool Limpar,
-    bool SalaAtual = false, bool Desfazer = false, string? DefinirNome = null)
+    bool SalaAtual = false, bool Desfazer = false, string? DefinirNome = null, string Captura = "auto", string? TestarCaptura = null)
 {
     public static Opcoes? Ler(string[] args)
     {
@@ -556,6 +672,12 @@ sealed record Opcoes(int Porta, bool Rede, int Fps, int Kbps, string Encoder,
                     case "--sala-atual": o = o with { SalaAtual = true }; break;
                     case "--desfazer": o = o with { Desfazer = true }; break;
                     case "--pasta-recebidos": o = o with { PastaRecebidos = Valor() }; break;
+                    case "--captura":
+                        string captura = Valor().ToLowerInvariant();
+                        if (captura is not ("auto" or "rapida" or "simples")) throw new ArgumentException("--captura aceita auto, rapida ou simples");
+                        o = o with { Captura = captura };
+                        break;
+                    case "--testar-captura": o = o with { TestarCaptura = Valor() }; break;
                     default: return Ajuda();
                 }
             }
@@ -583,6 +705,8 @@ sealed record Opcoes(int Porta, bool Rede, int Fps, int Kbps, string Encoder,
               --sala-atual       diz se este PC já tem sala gravada (opcional: --saida <arquivo>); usado na atualização
               --desfazer         libera internet/sites e remove a limpeza agendada; usado pelo desinstalador
               --pasta-recebidos  onde gravar os arquivos do professor (padrão: "Arquivos do Professor" na área de trabalho pública)
+              --captura          auto (padrão: a rápida, pela placa de vídeo; a simples se a placa não aceitar), rapida ou simples
+              --testar-captura   captura e codifica uma imagem da tela e grava o resultado: --testar-captura <arquivo> [--captura simples]
               --servico/--sessao usados pelo serviço do Windows; não rode à mão
             """);
         return null;

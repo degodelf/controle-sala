@@ -10,7 +10,7 @@ namespace ControleSala.Agente;
 /// </summary>
 sealed unsafe class FluxoVideo : IDisposable
 {
-    readonly SaidaNv12 _saida;
+    readonly SaidaVideo _saida;
     readonly CodificadorH264 _codificador;
     readonly bool _soQuadrosChave;
     readonly long _intervalo;
@@ -28,7 +28,7 @@ sealed unsafe class FluxoVideo : IDisposable
     public long UltimoUso { get; set; } = Stopwatch.GetTimestamp();
     public Estatisticas Estat { get; } = new();
 
-    public FluxoVideo(CapturaDxgi captura, ModoVideo modo, int largura, int altura, int fps, int kbps, string? encoder)
+    public FluxoVideo(Captura captura, ModoVideo modo, int largura, int altura, int fps, int kbps, string? encoder)
     {
         Modo = modo;
         _soQuadrosChave = modo == ModoVideo.Miniatura;
@@ -62,7 +62,7 @@ sealed unsafe class FluxoVideo : IDisposable
         return _pendente ? Math.Max(0, _proximoEnvio - agora) : long.MaxValue;
     }
 
-    public void Processar(CapturaDxgi captura, ServidorVideo servidor, long agora)
+    public void Processar(Captura captura, ServidorVideo servidor, long agora)
     {
         // Quadros-chave são grandes: no máximo um a cada 250 ms, mesmo com vários pedidos.
         bool pedido = Volatile.Read(ref _pedidoChave) == 1

@@ -50,6 +50,14 @@ static class EntradaRemota
         Enviar(entrada);
     }
 
+    /// <summary>Aperta as teclas na ordem e solta na ordem inversa (ex.: Win + Ctrl + Shift + B).</summary>
+    public static void Atalho(params (ushort Vk, bool Estendida)[] teclas)
+    {
+        foreach (var (vk, estendida) in teclas) Tecla(vk, true, estendida);
+        Thread.Sleep(60);
+        for (int i = teclas.Length - 1; i >= 0; i--) Tecla(teclas[i].Vk, false, teclas[i].Estendida);
+    }
+
     static void Tecla(ushort vk, bool pressionado, bool estendida)
     {
         ushort scan = (ushort)MapVirtualKey(vk, MAPVK_VK_TO_VSC); // código de varredura: alguns programas só reagem a ele

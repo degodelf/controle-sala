@@ -217,8 +217,22 @@ liberados (Escola Games, Wordwall, Kahoot, Scratch, Code.org, GeoGebra, Khan Aca
 da lista de sites: **Liberar jogos** não tira os sites bloqueados, e **Liberar a internet** não libera os jogos. Dá para
 **liberar por 10, 15 ou 30 minutos** (o PC do aluno volta a bloquear sozinho, mesmo com o programa do professor fechado),
 **fechar o navegador ao bloquear** (para o jogo de navegador que já carregou) e **bloquear ao ligar os computadores** (os
-jogos começam bloqueados sempre que alguém entra no Windows). O quadrinho do PC mostra "🎮 Liberado" ou "🎮 12 min". O
-bloqueio continua depois de reiniciar, até o professor liberar.
+jogos começam bloqueados sempre que alguém entra no Windows). O bloqueio continua depois de reiniciar, até o professor
+liberar. A lista pronta tem cerca de 250 sites (e pega cópias pelo nome); site que faltar vai na lista de sites bloqueados.
+
+**Selos no quadrinho do PC (a partir da 0.8.6):** o controle mostra os jogos e o globo mostra a internet: **verde** =
+liberado, **vermelho** = bloqueado (a internet toda ou só os sites da lista). Os selos aparecem assim que o PC conecta
+(verdes, se nada foi bloqueado); PC com versão antiga (antes da 0.8.6) fica sem selo. Parando o mouse no PC aparecem o IP, a versão, como estão os jogos (e quanto tempo falta, se liberados por tempo)
+e a internet.
+
+**Reativar a tela (a partir da 0.8.5):** quando o PC do aluno perde o monitor (o monitor foi desligado e ligado, ou
+dormiu, e a tela fica preta até reiniciar), o botão direito no PC → **Reativar a tela** faz o mesmo que Win + Ctrl +
+Shift + B no teclado dele: o Windows reinicia o vídeo e procura o monitor de novo (a tela pisca). Se não adiantar, o PC
+reinicia a placa de vídeo sozinho alguns segundos depois. Também em Ligar e desligar ▾ e no menu Comandos.
+
+**PCs antigos (captura simples, a partir da 0.8.5):** se a placa de vídeo não aceitar a captura rápida (o Windows
+responde "não suportado", comum em PCs de 2010–2011), o agente passa sozinho para a captura simples, que usa mais o
+processador e mostra no máximo 10 quadros por segundo. O diagnóstico mostra a placa de vídeo e qual captura está em uso.
 
 **Comandos e quedas de conexão:** um PC que está reconectando (queda de poucos segundos) também recebe o comando: o
 professor espera ele voltar. Se a conexão cair no meio, bloquear/liberar vão de novo sozinhos. Tela e internet bloqueadas

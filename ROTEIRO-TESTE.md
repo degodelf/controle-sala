@@ -73,8 +73,11 @@ e escreva o que der errado no fim (seção **Problemas**), para corrigirmos depo
 33. [ ] **Bloquear sites da lista** (cadastre um site em "Sites bloqueados...") → no aluno, o site não abre e o resto funciona? **Liberar a internet** → volta?
 34. [ ] **Bloquear TODA a internet** → o aluno perde a internet mas o professor continua vendo a tela? **Liberar** → volta?
 35. [ ] **Jogos ▾ → Bloquear jogos** com um jogo online aberto no aluno (ex.: um .io) → o jogo cai em até 1 minuto e o Friv/Poki não abrem mais? O Roblox instalado fecha sozinho? O Wordwall e o Scratch continuam abrindo?
-36. [ ] **Liberar jogos por 10 minutos** num PC → aparece "🎮 10 min" no quadrinho e o jogo abre? Depois dos 10 minutos volta a bloquear sozinho?
+36. [ ] **Liberar jogos por 10 minutos** num PC → o controle no quadrinho fica verde (parando o mouse: "liberados por mais 10 min") e o jogo abre? Depois dos 10 minutos volta a bloquear sozinho e o controle fica vermelho?
+36b. [ ] **Bloquear sites da lista** / **Bloquear TODA a internet** → o globo no quadrinho fica vermelho? **Liberar a internet** → fica verde?
 37. [ ] **Bloquear ao ligar os computadores** marcado → reinicie um PC: ao entrar no Windows, os jogos já estão bloqueados?
+38. [ ] **Reativar a tela** num PC com a tela preta (monitor desligado e ligado) → a tela pisca e volta, sem reiniciar o PC?
+39. [ ] PC antigo cuja tela não aparecia (erro "não suportado" no diagnóstico) → depois de atualizar, a tela aparece na grade e o diagnóstico diz "Captura da tela: simples"?
 
 ## Parte 8 — Limpeza (com arquivo de teste!)
 

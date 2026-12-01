@@ -14,7 +14,7 @@ sealed class AcessoPerdidoException() : Exception("A captura de tela foi interro
 /// textura própria e o quadro do Windows é devolvido na hora; depois, cada <see cref="SaidaNv12"/> converte essa
 /// cópia para NV12 no tamanho que precisa (tela cheia, miniatura...), também na GPU.
 /// </summary>
-sealed class CapturaDxgi : IDisposable
+sealed class CapturaDxgi : Captura
 {
     readonly IDXGIOutputDuplication _duplicacao;
 
@@ -27,13 +27,9 @@ sealed class CapturaDxgi : IDisposable
     internal int LarguraTela { get; }
     internal int AlturaTela { get; }
 
-    /// <summary>Tamanho da transmissão em tela cheia (sempre par, exigência do NV12).</summary>
-    public int Largura { get; }
-    public int Altura { get; }
-    public string Adaptador { get; }
-    public bool TemImagem { get; private set; }
-    /// <summary>Momento (Stopwatch) em que a imagem atual foi capturada.</summary>
-    public long MomentoCaptura { get; private set; }
+    public override int Largura { get; }
+    public override int Altura { get; }
+    public override string Adaptador { get; }
 
     public CapturaDxgi()
     {
@@ -109,7 +105,7 @@ sealed class CapturaDxgi : IDisposable
     /// Espera até <paramref name="timeoutMs"/> por uma tela nova e, se veio, guarda a imagem em <see cref="Copia"/>.
     /// Retorna false se nada mudou na tela (ou só o mouse mexeu).
     /// </summary>
-    public bool Capturar(int timeoutMs)
+    public override bool Capturar(int timeoutMs)
     {
         var r = _duplicacao.AcquireNextFrame((uint)timeoutMs, out var info, out var recurso);
         if (r == Vortice.DXGI.ResultCode.WaitTimeout)
@@ -141,9 +137,9 @@ sealed class CapturaDxgi : IDisposable
     }
 
     /// <summary>Cria uma saída NV12 (conversão + redimensionamento na GPU) do tamanho pedido.</summary>
-    public SaidaNv12 CriarSaida(int largura, int altura, bool qualidade) => new(this, largura, altura, qualidade);
+    public override SaidaVideo CriarSaida(int largura, int altura, bool qualidade) => new SaidaNv12(this, largura, altura, qualidade);
 
-    public void Dispose()
+    public override void Dispose()
     {
         Copia.Dispose();
         VideoContexto.Dispose();
@@ -155,7 +151,7 @@ sealed class CapturaDxgi : IDisposable
 }
 
 /// <summary>Converte a última imagem capturada para NV12 num tamanho fixo e permite ler o resultado na CPU.</summary>
-sealed unsafe class SaidaNv12 : IDisposable
+sealed unsafe class SaidaNv12 : SaidaVideo
 {
     readonly CapturaDxgi _dono;
     readonly ID3D11VideoProcessorEnumerator _vpEnum;
@@ -165,8 +161,8 @@ sealed unsafe class SaidaNv12 : IDisposable
     readonly ID3D11VideoProcessorInputView _vpEntrada;
     readonly ID3D11Texture2D _copiaCpu;
 
-    public int Largura { get; }
-    public int Altura { get; }
+    public override int Largura { get; }
+    public override int Altura { get; }
 
     internal SaidaNv12(CapturaDxgi dono, int largura, int altura, bool qualidade)
     {
@@ -214,12 +210,12 @@ sealed unsafe class SaidaNv12 : IDisposable
     }
 
     /// <summary>Converte/redimensiona a imagem capturada mais recente para NV12 (na GPU).</summary>
-    public void Atualizar() =>
+    public override void Atualizar() =>
         _dono.VideoContexto.VideoProcessorBlt(_vp, _vpSaida, 0, 1,
             [new VideoProcessorStream { Enable = true, InputSurface = _vpEntrada }]);
 
     /// <summary>Copia o NV12 da GPU para o quadro do encoder.</summary>
-    public void CopiarPara(AVFrame* quadro)
+    public override void CopiarPara(AVFrame* quadro)
     {
         _dono.Contexto.CopyResource(_copiaCpu, _nv12);
         var mapa = _dono.Contexto.Map(_copiaCpu, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
@@ -248,7 +244,7 @@ sealed unsafe class SaidaNv12 : IDisposable
             Buffer.MemoryCopy(origem + (long)y * pitchOrigem, destino + (long)y * pitchDestino, pitchDestino, bytesPorLinha);
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         _copiaCpu.Dispose();
         _vpEntrada.Dispose();

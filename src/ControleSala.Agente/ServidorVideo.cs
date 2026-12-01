@@ -45,6 +45,8 @@ sealed class ServidorVideo : IDisposable
     public byte[]? LimpezaMsg { get; set; }
     /// <summary>Monta, na hora de cada conexão, como estão os jogos (o tempo que falta muda a cada segundo).</summary>
     public Func<byte[]?>? EstadoJogos { get; set; }
+    /// <summary>Monta, na hora de cada conexão, como está a internet deste PC.</summary>
+    public Func<byte[]?>? EstadoInternet { get; set; }
 
     public ManualResetEventSlim TemProfessores { get; } = new(false);
 
@@ -135,6 +137,8 @@ sealed class ServidorVideo : IDisposable
                 conexao.EnfileirarControle(LimpezaMsg);
             if (EstadoJogos?.Invoke() is { } jogos)
                 conexao.EnfileirarControle(jogos);
+            if (EstadoInternet?.Invoke() is { } internet)
+                conexao.EnfileirarControle(internet);
             if (ConfigLimpezaAgente.Guardada() is { } config)
                 conexao.EnfileirarControle(Protocolo.MontarConfigLimpeza(config));
             conexao.EnfileirarControle(Protocolo.MontarVersaoAgente(Versoes.Atual)); // o professor vê quem precisa atualizar (sempre a última)

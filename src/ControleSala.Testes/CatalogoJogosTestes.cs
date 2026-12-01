@@ -40,6 +40,7 @@ public class CatalogoJogosTestes
     [InlineData("wikipedia.org")]
     [InlineData("github.io")]
     [InlineData("pokemon.com")]
+    [InlineData("portaldopaciente.com.br")]
     public void Sites_comuns_nao_sao_jogo(string site) => Assert.False(CatalogoJogos.EhJogo(site, []));
 
     [Theory]
@@ -49,6 +50,14 @@ public class CatalogoJogosTestes
     [InlineData("html5.gamedistribution.com")]
     [InlineData("classic.minecraft.net")]
     [InlineData("store.steampowered.com")]
+    [InlineData("www.crazygames.com.br")]
+    [InlineData("www.retrogames.cc")]
+    [InlineData("playemulator.com")]
+    [InlineData("dos.zone")]
+    [InlineData("www.chess.com")]
+    [InlineData("lichess.org")]
+    [InlineData("www.rachacuca.com.br")]
+    [InlineData("minesweeper.online")]
     public void Sites_da_lista_e_subdominios_sao_jogo(string site) => Assert.True(CatalogoJogos.EhJogo(site, []));
 
     [Theory]
@@ -56,6 +65,11 @@ public class CatalogoJogosTestes
     [InlineData("www.frivland.net", "frivland.net")]
     [InlineData("unblocked-games-66.com", "unblocked-games-66.com")]
     [InlineData("poki2.online", "poki2.online")]
+    [InlineData("super-retrogames.net", "super-retrogames.net")]
+    [InlineData("cdn.emulatorjs.org", "emulatorjs.org")]
+    [InlineData("xadrezonline.com.br", "xadrezonline.com.br")]
+    [InlineData("paciencia-spider.com.br", "paciencia-spider.com.br")]
+    [InlineData("sudokuonline.net", "sudokuonline.net")]
     [InlineData("roblox-unblocked.netlify.app", "roblox-unblocked.netlify.app")] // só aquele endereço, não o netlify.app
     public void Copias_de_jogo_sao_pegas_pelo_nome(string nome, string bloquear) =>
         Assert.Equal(bloquear, CatalogoJogos.Suspeito(nome));
@@ -115,14 +129,32 @@ public class CatalogoJogosTestes
     }
 
     [Fact]
-    public void Selo_mostra_o_tempo_que_falta()
+    public void Dica_diz_como_estao_os_jogos_e_o_tempo_que_falta()
     {
         var agora = new DateTime(2026, 11, 18, 10, 0, 0, DateTimeKind.Utc);
-        Assert.Equal("🎮 Liberado", EstadoJogos.TextoDoSelo(null, agora));
-        Assert.Equal("🎮 15 min", EstadoJogos.TextoDoSelo(agora.AddMinutes(15), agora));
-        Assert.Equal("🎮 15 min", EstadoJogos.TextoDoSelo(agora.AddMinutes(14).AddSeconds(10), agora));
-        Assert.Equal("🎮 1 min", EstadoJogos.TextoDoSelo(agora.AddSeconds(20), agora));
-        Assert.Equal("🎮 1 min", EstadoJogos.TextoDoSelo(agora.AddSeconds(-5), agora));
+        Assert.Equal("jogos bloqueados", EstadoJogos.Descrever(SituacaoJogos.Bloqueados, null, agora));
+        Assert.Equal("jogos liberados", EstadoJogos.Descrever(SituacaoJogos.Liberados, null, agora));
+        Assert.Equal("jogos liberados por mais 15 min", EstadoJogos.Descrever(SituacaoJogos.Liberados, agora.AddMinutes(15), agora));
+        Assert.Equal("jogos liberados por mais 15 min", EstadoJogos.Descrever(SituacaoJogos.Liberados, agora.AddMinutes(14).AddSeconds(10), agora));
+        Assert.Equal("jogos liberados por mais 1 min", EstadoJogos.Descrever(SituacaoJogos.Liberados, agora.AddSeconds(-5), agora));
+        Assert.Equal("jogos liberados", EstadoJogos.Descrever(SituacaoJogos.Nunca, null, agora)); // nunca bloqueados
+        Assert.Equal("internet liberada", EstadoInternet.Descrever(SituacaoInternet.Nunca));
+        Assert.Equal("internet bloqueada", EstadoInternet.Descrever(SituacaoInternet.Toda));
+    }
+
+    [Theory]
+    [InlineData(SituacaoInternet.Toda, "toda")]
+    [InlineData(SituacaoInternet.Sites, "sites")]
+    [InlineData(SituacaoInternet.Liberada, "liberada")]
+    [InlineData(SituacaoInternet.Nunca, "nunca")]
+    public void Estado_da_internet_vai_e_volta(SituacaoInternet situacao, string texto)
+    {
+        Assert.Equal(texto, EstadoInternet.Serializar(situacao));
+        Assert.Equal(situacao, EstadoInternet.Ler(texto));
+        var msg = Protocolo.MontarEstadoInternet(situacao);
+        Assert.Equal((byte)TipoMensagem.EstadoInternet, msg[4]);
+        Assert.Equal(situacao, Protocolo.LerEstadoInternet(msg.AsSpan(5)));
+        Assert.Null(EstadoInternet.Ler("talvez"));
     }
 
     [Fact]

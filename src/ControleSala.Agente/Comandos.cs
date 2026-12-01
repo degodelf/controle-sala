@@ -44,6 +44,7 @@ static class Comandos
                 AcaoComando.AbrirArquivoRecebido => AbrirArquivoRecebido(comando.Argumento),
                 AcaoComando.BloquearJogos => JogosAgente.ComandoBloquear(comando.Argumento),
                 AcaoComando.LiberarJogos => JogosAgente.ComandoLiberar(comando.Argumento),
+                AcaoComando.ReativarTela => ReativarTela.Executar(),
                 _ => (false, "Este comando ainda não está disponível nesta versão."),
             };
         }
@@ -248,9 +249,13 @@ static class Comandos
         Netsh($"advfirewall firewall delete rule name=\"{RegraFirewall}\"");
         int r = Netsh($"advfirewall firewall add rule name=\"{RegraFirewall}\" dir=out action=block " +
                       $"remoteip={publico} profile=any enable=yes");
-        return r == 0 ? (true, "Internet bloqueada (a rede local continua funcionando).")
-                      : (false, $"Não foi possível bloquear a internet (código {r}). Precisa do serviço (administrador).");
+        if (r != 0) return (false, $"Não foi possível bloquear a internet (código {r}). Precisa do serviço (administrador).");
+        InternetAgente.Definir(SituacaoInternet.Toda);
+        return (true, "Internet bloqueada (a rede local continua funcionando).");
     }
+
+    /// <summary>A regra do firewall que bloqueia toda a internet está lá? (netsh devolve erro quando não acha a regra.)</summary>
+    internal static bool RegraDeBloqueioExiste() => Netsh($"advfirewall firewall show rule name=\"{RegraFirewall}\"") == 0;
 
     static (bool, string) BloquearSites(List<string> dominios, List<string> terminacoes)
     {
@@ -266,6 +271,8 @@ static class Comandos
         // 2) regra de DNS do Windows: todos os subdomínios e as terminações. Se o Windows recusar, o hosts continua valendo.
         string? erroDns = AplicarRegraDns(Sites.NomesDaRegraDns(dominios, terminacoes));
         LimparCacheDns();
+        // Se a internet toda estava bloqueada, ela continua: o ícone só vira "sites" quando a regra do firewall não está lá.
+        if (InternetAgente.Situacao != SituacaoInternet.Toda) InternetAgente.Definir(SituacaoInternet.Sites);
         int total = dominios.Count + terminacoes.Count;
         return erroDns == null
             ? (true, $"{total} endereço(s) bloqueado(s), com todos os subdomínios.")
@@ -313,6 +320,7 @@ static class Comandos
         try
         {
             if (MudarHosts(atual => Sites.RemoverSecao(atual))) LimparCacheDns();
+            InternetAgente.Definir(SituacaoInternet.Liberada);
             return (true, "Internet e sites liberados.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

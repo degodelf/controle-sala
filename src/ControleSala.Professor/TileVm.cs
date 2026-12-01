@@ -38,22 +38,33 @@ sealed class TileVm : INotifyPropertyChanged
     public string Nome => Conexao.Dados.Nome;
     public string Endereco => $"{Conexao.Dados.Endereco}:{Conexao.Dados.Porta}";
 
-    /// <summary>Dica ao parar o mouse no PC: nome, endereço IP e versão do ControleSala dele (quando já conectou).</summary>
-    public string Dica => Conexao.VersaoAgente is { } versao
-        ? $"{Nome} — IP {Conexao.Dados.Endereco} — versão {versao}"
-        : $"{Nome} — IP {Conexao.Dados.Endereco}";
+    string _dica = "";
 
-    string? _ultimaVersao;
+    /// <summary>Dica ao parar o mouse no PC: nome, IP, versão e como estão os jogos e a internet dele.</summary>
+    public string Dica { get => _dica; private set { if (_dica == value) return; _dica = value; Mudou(); } }
+
+    string MontarDica()
+    {
+        var partes = new List<string> { Nome, $"IP {Conexao.Dados.Endereco}" };
+        if (Conexao.VersaoAgente is { } versao) partes.Add($"versão {versao}");
+        if (Conexao.Jogos is { } jogos && EstadoJogos.Descrever(jogos.Situacao, jogos.AteUtc, DateTime.UtcNow) is { Length: > 0 } j) partes.Add(j);
+        if (Conexao.Internet is { } internet && EstadoInternet.Descrever(internet) is { Length: > 0 } i) partes.Add(i);
+        return string.Join(" — ", partes);
+    }
 
     /// <summary>Avisa a grade que o nome ou o endereço do computador mudou, sem recriar a conexão.</summary>
     public void AtualizarDados()
     {
         Mudou(nameof(Nome));
         Mudou(nameof(Endereco));
-        Mudou(nameof(Dica));
+        Dica = MontarDica();
     }
 
-    public TileVm(ConexaoComputador conexao) => Conexao = conexao;
+    public TileVm(ConexaoComputador conexao)
+    {
+        Conexao = conexao;
+        _dica = MontarDica();
+    }
 
     /// <summary>Se este computador está marcado na grade (contorno azul + selo). A seleção vale para os comandos.</summary>
     public bool Selecionado
@@ -83,23 +94,34 @@ sealed class TileVm : INotifyPropertyChanged
     public Brush CorBorda { get => _corBorda; private set { _corBorda = value; Mudou(); } }
     public double Opacidade { get => _opacidade; private set { if (_opacidade == value) return; _opacidade = value; Mudou(); } }
 
-    string _textoJogos = "";
-    bool _jogosLiberados;
+    static readonly Brush SeloVerde = Pincel(0x5B, 0xD1, 0x5F);
+    static readonly Brush SeloVermelho = Pincel(0xFF, 0x5A, 0x50);
+    bool _mostrarJogos, _mostrarInternet;
+    Brush _corJogos = SeloVerde, _corInternet = SeloVerde;
+    long _proximaDica;
 
-    /// <summary>Selo no canto da imagem: "🎮 Liberado" ou "🎮 12 min" quando os jogos estão liberados neste PC.</summary>
-    public string TextoJogos { get => _textoJogos; private set { if (_textoJogos == value) return; _textoJogos = value; Mudou(); } }
-    public bool JogosLiberados { get => _jogosLiberados; private set { if (_jogosLiberados == value) return; _jogosLiberados = value; Mudou(); } }
+    /// <summary>Selos no canto da imagem: controle (jogos) e globo (internet), verdes se liberados e vermelhos se bloqueados.</summary>
+    public bool MostrarJogos { get => _mostrarJogos; private set { if (_mostrarJogos == value) return; _mostrarJogos = value; Mudou(); } }
+    public bool MostrarInternet { get => _mostrarInternet; private set { if (_mostrarInternet == value) return; _mostrarInternet = value; Mudou(); } }
+    public Brush CorJogos { get => _corJogos; private set { if (_corJogos == value) return; _corJogos = value; Mudou(); } }
+    public Brush CorInternet { get => _corInternet; private set { if (_corInternet == value) return; _corInternet = value; Mudou(); } }
 
-    /// <summary>Atualiza o selo dos jogos (chamado a cada quadro da tela; só muda a tela quando o texto muda).</summary>
-    public void AtualizarJogos()
+    /// <summary>Atualiza os selos (chamado a cada quadro da tela; só muda a tela quando algo mudou) e, a cada segundo, a dica.</summary>
+    public void AtualizarSelos()
     {
-        if (Conexao.VersaoAgente != _ultimaVersao) { _ultimaVersao = Conexao.VersaoAgente; Mudou(nameof(Dica)); }
+        bool online = Conexao.EstadoVisivel == EstadoConexao.Online && Conexao.DesligamentoAtual == Desligamento.Nenhum;
         var jogos = Conexao.Jogos;
-        bool liberados = Conexao.EstadoVisivel == EstadoConexao.Online && Conexao.DesligamentoAtual == Desligamento.Nenhum
-            && jogos?.Situacao == SituacaoJogos.Liberados;
-        JogosLiberados = liberados;
-        if (!liberados) return;
-        TextoJogos = EstadoJogos.TextoDoSelo(jogos!.AteUtc, DateTime.UtcNow);
+        var internet = Conexao.Internet;
+        // Aparece assim que o PC conecta: sem nada bloqueado ainda, é verde (liberado). Agente antigo não informa: sem selo.
+        MostrarJogos = online && jogos != null;
+        MostrarInternet = online && internet != null;
+        CorJogos = jogos?.Situacao == SituacaoJogos.Bloqueados ? SeloVermelho : SeloVerde;
+        CorInternet = internet is SituacaoInternet.Toda or SituacaoInternet.Sites ? SeloVermelho : SeloVerde;
+
+        long agora = Environment.TickCount64;
+        if (agora < _proximaDica) return;
+        _proximaDica = agora + 1000;
+        Dica = MontarDica();
     }
 
     /// <summary>Atualiza cor, texto e transparência quando a situação da conexão muda (chamado a cada quadro da tela).</summary>
@@ -175,9 +197,11 @@ sealed class TileVm : INotifyPropertyChanged
         CorBorda = BordaNormal;
         Opacidade = 1;
         Mensagem = "";
-        // Selo dos jogos em dois PCs, para conferir o visual.
-        JogosLiberados = numero is 1 or 3;
-        TextoJogos = numero == 3 ? "🎮 12 min" : "🎮 Liberado";
+        // Selos em alguns PCs, para conferir o visual: jogos liberados (verde) ou bloqueados (vermelho), internet idem.
+        MostrarJogos = numero is 1 or 2 or 3;
+        CorJogos = numero == 1 ? SeloVerde : SeloVermelho;
+        MostrarInternet = numero is 2 or 3 or 4;
+        CorInternet = numero == 4 ? SeloVerde : SeloVermelho;
     }
 
     static WriteableBitmap TelaDeExemplo(int numero)

@@ -133,6 +133,7 @@ public sealed class RegistroAtividades
         AcaoComando.AbrirArquivoRecebido => "Abrir arquivo enviado",
         AcaoComando.BloquearJogos => "Bloquear jogos",
         AcaoComando.LiberarJogos => "Liberar jogos",
+        AcaoComando.ReativarTela => "Reativar a tela",
         _ => acao.ToString(),
     };
 

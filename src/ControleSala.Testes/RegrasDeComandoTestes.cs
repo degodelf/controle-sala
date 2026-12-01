@@ -68,4 +68,14 @@ public class RegrasDeComandoTestes
     [InlineData("", false)]
     public void Endereco_do_computador_precisa_ser_ip(string endereco, bool esperado) =>
         Assert.Equal(esperado, RepositorioSala.EnderecoIpValido(endereco));
+
+    [Fact]
+    public void Reativar_a_tela_nao_repete_sozinho_nem_e_reaplicado()
+    {
+        // Cada envio faz a tela piscar: não vai de novo se a conexão cair, nem quando o PC reconecta.
+        Assert.False(RegrasDeComando.PodeRepetir(AcaoComando.ReativarTela));
+        Assert.False(RegrasDeComando.Restritivo(AcaoComando.ReativarTela, ""));
+        Assert.Null(RegrasDeComando.AssuntoDoEstado(AcaoComando.ReativarTela));
+        Assert.Equal("Reativar a tela", RegistroAtividades.NomeDoComando(AcaoComando.ReativarTela));
+    }
 }
