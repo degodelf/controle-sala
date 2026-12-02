@@ -297,7 +297,7 @@ public partial class App : Application
         var porTempo = new System.Windows.Controls.MenuItem { Header = "Liberar jogos por um tempo" };
         porTempo.Items.Add(new System.Windows.Controls.MenuItem { Header = "10 minutos..." });
         itens.Children.Add(porTempo);
-        itens.Children.Add(new System.Windows.Controls.MenuItem { Header = "Fechar o navegador ao bloquear", IsCheckable = true, IsChecked = true });
+        itens.Children.Add(new System.Windows.Controls.MenuItem { Header = "Fechar jogo ao bloquear", IsCheckable = true, IsChecked = true });
         itens.Children.Add(new System.Windows.Controls.MenuItem { Header = "Bloquear ao ligar os computadores", IsCheckable = true, IsChecked = false });
         return new Window
         {

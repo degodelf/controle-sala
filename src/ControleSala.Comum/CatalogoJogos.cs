@@ -78,6 +78,10 @@ public static class CatalogoJogos
         "chess.com", "lichess.org", "chess24.com", "chesskid.com", "chesstempo.com", "playchess.com", "sparkchess.com",
         "rachacuca.com.br", "solitr.com", "247solitaire.com", "solitaired.com", "worldofsolitaire.com", "cardgames.io",
         "minesweeper.online", "minesweeperonline.com", "sudoku.com", "websudoku.com",
+        // achados pelo professor (cópias do Geometry Dash e outros) e mais portais de jogos
+        "cubitalife.com", "geometrylitepc.net", "geodash.org", "unlockedgdbrowser.com", "724fun.com", "dinogame.gg",
+        "frvr.com", "playgama.com", "jam.gg", "plarium.com", "runescape.com", "primarygames.com", "games.lol",
+        "brawlhalla.com", "mirageonlineclassic.com", "sycesgameshack.com", "ezechax.club",
     ];
 
     /// <summary>Jogos instalados (nome do processo, sem .exe): fechados na hora e enquanto os jogos estiverem bloqueados.</summary>
@@ -110,12 +114,57 @@ public static class CatalogoJogos
         "subwaysurfer", "geometrydash", "slopegame", "retrobowl", "cookieclicker", "stumbleguys", "nowgg", "freefire", "fnaf", "bloons", "pokerogue",
         "retrogame", "playemulator", "emulatorgame", "emulatorjs", "romsgame", "playretro",
         "xadrez", "chess", "solitaire", "paciencia", "freecell", "minesweeper", "campominado", "sudoku", "mahjong",
+        "geodash", "geometrylite", "classroom6x", "playgama",
     ];
 
     static readonly (List<string> Dominios, List<string> Terminacoes) _listas = Comum.Sites.SepararTudo(string.Join(",", Sites));
 
     /// <summary>Os sites já validados (sem terminações inteiras: nenhuma é só de jogos).</summary>
     public static List<string> Dominios => _listas.Dominios;
+
+    /// <summary>
+    /// O título da janela do navegador (o nome da aba aberta) mostra um jogo? O nome do jogo aparece ali mesmo quando ele está
+    /// dentro de um site permitido (Scratch, Google Sites, github.io...), que o bloqueio por endereço não alcança.
+    /// </summary>
+    public static bool TituloDeJogo(string? titulo)
+    {
+        if (string.IsNullOrWhiteSpace(titulo)) return false;
+        string t = SoLetrasENumeros(titulo);
+        foreach (var palavra in Palavras)
+            if (t.Contains(palavra, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    // Jogos instalados ou baixados (ex.: a versão do Geometry Dash para PC), pelo nome do programa.
+    static readonly string[] PalavrasDePrograma =
+    [
+        "geometrydash", "geometrylite", "geodash", "roblox", "fortnite", "subwaysurf", "stumbleguys", "freefire",
+        "eaglercraft", "retrobowl", "fnaf", "fivenightsat", "minecraftlauncher", "bluestacks",
+    ];
+
+    /// <summary>
+    /// O programa (nome do processo, sem .exe) é um jogo? Os da lista <see cref="Programas"/> e os que têm o nome de um jogo
+    /// conhecido, mesmo baixados de qualquer lugar. Roblox Studio e Minecraft Education ficam (são usados em aula).
+    /// </summary>
+    public static bool ProgramaDeJogo(string? nomeProcesso)
+    {
+        if (string.IsNullOrWhiteSpace(nomeProcesso)) return false;
+        if (Programas.Contains(nomeProcesso, StringComparer.OrdinalIgnoreCase)) return true;
+        string n = SoLetrasENumeros(nomeProcesso);
+        if (n.Contains("studio", StringComparison.Ordinal) || n.Contains("education", StringComparison.Ordinal)) return false;
+        foreach (var palavra in PalavrasDePrograma)
+            if (n.Contains(palavra, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    /// <summary>"Geometry Dash — Paciência" → "geometrydashpaciencia" (sem acento, espaço nem pontuação).</summary>
+    static string SoLetrasENumeros(string texto)
+    {
+        var sb = new System.Text.StringBuilder(texto.Length);
+        foreach (char c in texto.Normalize(System.Text.NormalizationForm.FormD))
+            if (char.IsAsciiLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+        return sb.ToString();
+    }
 
     static bool Parece(string pedaco)
     {

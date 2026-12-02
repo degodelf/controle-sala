@@ -33,7 +33,6 @@ static class JogosAgente
     static System.Threading.Timer? _vigiaProgramas, _fimDaLiberacao, _vigiaLogon;
     static readonly HashSet<string> _vistos = new(StringComparer.Ordinal);
     static readonly HashSet<string> _jaAvisados = new(StringComparer.OrdinalIgnoreCase);
-    static readonly HashSet<string> _programas = new(CatalogoJogos.Programas, StringComparer.OrdinalIgnoreCase);
 
     static string Caminho => Path.Combine(Path.GetDirectoryName(ConfigAgente.CaminhoPadrao)!, "jogos.json");
     static string Marcador => Path.Combine(Path.GetDirectoryName(ConfigAgente.CaminhoPadrao)!, "jogos-dns.txt");
@@ -105,9 +104,10 @@ static class JogosAgente
     {
         var (navegador, _, _) = ArgumentosJogos.Ler(argumento);
         string? erro = Bloquear(navegador, motivo: "professor");
-        return erro is null
-            ? (true, navegador ? "Jogos bloqueados e navegador fechado." : "Jogos bloqueados.")
-            : (true, $"Jogos bloqueados (só pelo hosts: {erro}).");
+        string texto = !navegador ? "Jogos bloqueados."
+            : _ultimasFechadas > 0 ? $"Jogos bloqueados e {_ultimasFechadas} janela(s) com jogo fechada(s)."
+            : "Jogos bloqueados (nenhum jogo aberto no navegador).";
+        return erro is null ? (true, texto) : (true, $"{texto} (só pelo hosts: {erro})");
     }
 
     /// <summary>Comando "Liberar jogos" do professor (de vez ou por alguns minutos).</summary>
@@ -168,7 +168,8 @@ static class JogosAgente
 
         string? erro = AplicarBloqueio(aprendidos);
         FecharJogosAbertos();
-        if (fecharNavegador) LimpezaExecutor.FecharNavegadores();
+        // Só a janela que está com jogo (pelo título da aba); quem não estava jogando não perde nada.
+        _ultimasFechadas = fecharNavegador ? FecharJanelasDeJogo() : 0;
         ConexoesTcp.DerrubarPorUmTempo(enderecos);
         IniciarVigiaDeProgramas();
         Avisar();
@@ -229,9 +230,33 @@ static class JogosAgente
 
     // ---------- jogos instalados ----------
 
+    static int _ultimasFechadas, _vigiando;
+
+    /// <summary>
+    /// Enquanto os jogos estão bloqueados, a cada 3 s: fecha os jogos instalados e, se o professor marcou "Fechar jogo ao
+    /// bloquear", também a janela do navegador que voltar a mostrar um jogo (ex.: aberto de novo dentro do Scratch).
+    /// </summary>
     static void IniciarVigiaDeProgramas() =>
-        _vigiaProgramas ??= new System.Threading.Timer(_ => { if (Bloqueados) FecharJogosAbertos(); }, null,
-            TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
+        _vigiaProgramas ??= new System.Threading.Timer(_ =>
+        {
+            if (!Bloqueados || Interlocked.Exchange(ref _vigiando, 1) == 1) return;
+            try
+            {
+                FecharJogosAbertos();
+                bool fecharJanelas;
+                lock (_trava) fecharJanelas = _s.FecharNavegador;
+                if (fecharJanelas) FecharJanelasDeJogo();
+            }
+            catch (Exception ex) { Programa.Log($"Jogos: {ex.Message}"); }
+            finally { Volatile.Write(ref _vigiando, 0); }
+        }, null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
+
+    static int FecharJanelasDeJogo()
+    {
+        int n = JanelasDeJogo.Fechar();
+        if (n > 0) Programa.Log($"Jogos bloqueados: fechou {n} janela(s) do navegador com jogo.");
+        return n;
+    }
 
     static void PararVigiaDeProgramas()
     {
@@ -249,7 +274,7 @@ static class JogosAgente
         {
             try
             {
-                if (!_programas.Contains(p.ProcessName)) continue;
+                if (!CatalogoJogos.ProgramaDeJogo(p.ProcessName)) continue;
                 p.Kill(entireProcessTree: true);
                 bool primeiraVez;
                 lock (_trava) primeiraVez = _jaAvisados.Add(p.ProcessName);

@@ -216,7 +216,8 @@ bloqueados, sites novos com cara de jogo (cópias do Friv, "unblocked games") s�
 liberados (Escola Games, Wordwall, Kahoot, Scratch, Code.org, GeoGebra, Khan Academy, Minecraft Education...). Fica separado
 da lista de sites: **Liberar jogos** não tira os sites bloqueados, e **Liberar a internet** não libera os jogos. Dá para
 **liberar por 10, 15 ou 30 minutos** (o PC do aluno volta a bloquear sozinho, mesmo com o programa do professor fechado),
-**fechar o navegador ao bloquear** (para o jogo de navegador que já carregou) e **bloquear ao ligar os computadores** (os
+**fechar jogo ao bloquear** (fecha só a janela do navegador que está com jogo, pelo nome do jogo na aba — inclusive jogo dentro
+do Scratch ou do Google Sites — e continua fechando enquanto os jogos estiverem bloqueados) e **bloquear ao ligar os computadores** (os
 jogos começam bloqueados sempre que alguém entra no Windows). O bloqueio continua depois de reiniciar, até o professor
 liberar. A lista pronta tem cerca de 250 sites (e pega cópias pelo nome); site que faltar vai na lista de sites bloqueados.
 

@@ -82,7 +82,7 @@
                     <MenuItem Header="15 minutos..." Tag="15" Click="LiberarJogosPorTempo_Click"/>
                     <MenuItem Header="30 minutos..." Tag="30" Click="LiberarJogosPorTempo_Click"/>
                 </MenuItem>
-                <MenuItem x:Name="OpcaoNavegadorMenu" Header="Fechar o navegador ao bloquear os jogos" IsCheckable="True" Click="OpcaoFecharNavegador_Click"/>
+                <MenuItem x:Name="OpcaoNavegadorMenu" Header="Fechar jogo ao bloquear" IsCheckable="True" Click="OpcaoFecharNavegador_Click"/>
                 <MenuItem x:Name="OpcaoAoLigarMenu" Header="Bloquear os jogos ao ligar os computadores" IsCheckable="True" Click="OpcaoBloquearAoLigar_Click"/>
                 <MenuItem Header="O que os jogos bloqueiam..." Click="SobreJogos_Click"/>
                 <Separator/>
@@ -209,7 +209,7 @@
                                 <MenuItem Header="Liberar por 15 minutos..." Tag="15" Click="LiberarJogosPorTempo_Click"/>
                                 <MenuItem Header="Liberar por 30 minutos..." Tag="30" Click="LiberarJogosPorTempo_Click"/>
                                 <Separator/>
-                                <MenuItem x:Name="OpcaoNavegadorBarra" Header="Fechar o navegador ao bloquear" IsCheckable="True" Click="OpcaoFecharNavegador_Click"/>
+                                <MenuItem x:Name="OpcaoNavegadorBarra" Header="Fechar jogo ao bloquear" IsCheckable="True" Click="OpcaoFecharNavegador_Click"/>
                                 <MenuItem x:Name="OpcaoAoLigarBarra" Header="Bloquear ao ligar os computadores" IsCheckable="True" Click="OpcaoBloquearAoLigar_Click"/>
                                 <Separator/>
                                 <MenuItem Header="O que é bloqueado..." Click="SobreJogos_Click"/>

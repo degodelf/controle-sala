@@ -565,7 +565,7 @@ public partial class MainWindow : Window
     {
         bool navegador = ConfigJogos.Carregar().FecharNavegador;
         Comando(AcaoComando.BloquearJogos, "Bloquear jogos", ArgumentosJogos.Bloquear(navegador),
-            confirmar: navegador ? "Bloquear os jogos e FECHAR O NAVEGADOR nos computadores selecionados? As abas abertas dos alunos fecham junto." : null);
+            confirmar: navegador ? "Bloquear os jogos e FECHAR O JOGO aberto nos computadores selecionados? Fecha só a janela do navegador que estiver com jogo; quem não estiver jogando não perde nada." : null);
     }
 
     void LiberarJogos_Click(object sender, RoutedEventArgs e)
@@ -584,7 +584,7 @@ public partial class MainWindow : Window
         c.FecharNavegador = (sender as System.Windows.Controls.MenuItem)?.IsChecked ?? !c.FecharNavegador;
         c.Salvar();
         AtualizarOpcoesJogos();
-        MostrarAviso(c.FecharNavegador ? "Ao bloquear os jogos, o navegador dos alunos também fecha." : "Ao bloquear os jogos, o navegador fica aberto.");
+        MostrarAviso(c.FecharNavegador ? "Ao bloquear os jogos, a janela do navegador que estiver com jogo também fecha (e continua fechando enquanto estiverem bloqueados)." : "Ao bloquear os jogos, o navegador fica aberto.");
     }
 
     void OpcaoBloquearAoLigar_Click(object sender, RoutedEventArgs e)
@@ -621,7 +621,7 @@ public partial class MainWindow : Window
             "Ficam liberados os educativos: Escola Games, Wordwall, Kahoot, Scratch, Code.org, GeoGebra, Khan Academy, " +
             "Minecraft Education, Duolingo e outros.\n\n" +
             "Jogo de navegador que já carregou inteiro pode continuar até o aluno fechar a aba. Para cortar na hora, marque " +
-            "\"Fechar o navegador ao bloquear\".\n\n" +
+            "\"Fechar jogo ao bloquear\": fecha só a janela do navegador com jogo (pelo nome do jogo na aba), inclusive jogo dentro do Scratch ou do Google Sites.\n\n" +
             "\"Liberar por 10/15/30 minutos\": o computador do aluno volta a bloquear sozinho, mesmo com este programa fechado.\n" +
             "\"Bloquear ao ligar os computadores\": os jogos começam bloqueados sempre que alguém entra no Windows.\n" +
             "O bloqueio continua depois de reiniciar, até você liberar.",

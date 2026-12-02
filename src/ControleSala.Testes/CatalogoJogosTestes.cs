@@ -58,6 +58,9 @@ public class CatalogoJogosTestes
     [InlineData("lichess.org")]
     [InlineData("www.rachacuca.com.br")]
     [InlineData("minesweeper.online")]
+    [InlineData("www.cubitalife.com")]
+    [InlineData("geometrylitepc.net")]
+    [InlineData("geodash.org")]
     public void Sites_da_lista_e_subdominios_sao_jogo(string site) => Assert.True(CatalogoJogos.EhJogo(site, []));
 
     [Theory]
@@ -70,6 +73,8 @@ public class CatalogoJogosTestes
     [InlineData("xadrezonline.com.br", "xadrezonline.com.br")]
     [InlineData("paciencia-spider.com.br", "paciencia-spider.com.br")]
     [InlineData("sudokuonline.net", "sudokuonline.net")]
+    [InlineData("geometry-lite.io", "geometry-lite.io")]
+    [InlineData("geodash-online.com", "geodash-online.com")]
     [InlineData("roblox-unblocked.netlify.app", "roblox-unblocked.netlify.app")] // só aquele endereço, não o netlify.app
     public void Copias_de_jogo_sao_pegas_pelo_nome(string nome, string bloquear) =>
         Assert.Equal(bloquear, CatalogoJogos.Suspeito(nome));
@@ -207,4 +212,40 @@ public class CatalogoJogosTestes
         Assert.Equal((byte)TipoMensagem.EstadoJogos, msg[4]);
         Assert.NotEqual((byte)TipoMensagem.ConfigJogos, (byte)TipoMensagem.EstadoJogos);
     }
+
+    [Theory]
+    [InlineData("Geometry Dash Lite - Play Online - Google Chrome")]
+    [InlineData("Geometry Dash v1.4 on Scratch - Pessoal — Microsoft Edge")]
+    [InlineData("Slope - Classroom 6x - Google Chrome")]
+    [InlineData("Poki - Jogos Online Grátis - Google Chrome")]
+    [InlineData("Paciência Spider grátis — Mozilla Firefox")]
+    [InlineData("Campo Minado Online - Google Chrome")]
+    [InlineData("Roblox - Google Chrome")]
+    public void Titulo_da_aba_com_jogo_e_reconhecido(string titulo) => Assert.True(CatalogoJogos.TituloDeJogo(titulo));
+
+    [Theory]
+    [InlineData("Google Docs - Redação - Google Chrome")]
+    [InlineData("Wordwall - Atividade de Matemática - Microsoft Edge")]
+    [InlineData("Scratch - Imagine, Programe, Compartilhe - Google Chrome")]
+    [InlineData("YouTube - Google Chrome")]
+    [InlineData("Geometria plana – Wikipédia - Google Chrome")]
+    [InlineData("Pokémon - Wikipédia - Google Chrome")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Titulo_comum_nao_e_jogo(string? titulo) => Assert.False(CatalogoJogos.TituloDeJogo(titulo));
+
+    [Theory]
+    [InlineData("GeometryDash", true)]
+    [InlineData("Geometry Dash", true)]
+    [InlineData("GeometryDashLite", true)]
+    [InlineData("RobloxPlayerBeta", true)]
+    [InlineData("Windows10Universal", true)]
+    [InlineData("FiveNightsAtFreddys", true)]
+    [InlineData("RobloxStudioBeta", false)]     // usado em aula de programação
+    [InlineData("Minecraft.Education", false)]  // usado em aula
+    [InlineData("chrome", false)]
+    [InlineData("WINWORD", false)]
+    [InlineData("ControleSala.Agente", false)]
+    [InlineData("", false)]
+    public void Programa_de_jogo_pelo_nome(string nome, bool jogo) => Assert.Equal(jogo, CatalogoJogos.ProgramaDeJogo(nome));
 }
