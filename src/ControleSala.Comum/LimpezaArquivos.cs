@@ -4,17 +4,59 @@ namespace ControleSala.Comum;
 /// Seleção e remoção dos arquivos da limpeza, dentro do perfil do aluno. É aqui que decidimos o que apagar
 /// (respeitando as exceções). O papel de parede fica no agente (depende de API do Windows).
 /// </summary>
+/// <param name="Nome">Como o professor vê na configuração ("Área de Trabalho").</param>
+/// <param name="ValorNoRegistro">Nome do valor em "User Shell Folders" que diz onde ela fica de verdade (null = não muda de lugar).</param>
+public sealed record PastaDaLimpeza(string Nome, string Caminho, string? ValorNoRegistro, bool Atalho);
+
 public static partial class LimpezaArquivos
 {
     /// <summary>Pastas do aluno a esvaziar, conforme a configuração (Downloads, Área de Trabalho, Documentos, Temp).</summary>
-    public static List<string> PastasParaEsvaziar(string perfil, LimpezaConfig c)
+    public static List<string> PastasParaEsvaziar(string perfil, LimpezaConfig c) =>
+        PastasDaLimpeza(perfil, c).Where(p => !p.Atalho).Select(p => p.Caminho).ToList();
+
+    /// <summary>
+    /// As pastas marcadas, com o nome que o professor vê e o valor do registro do Windows que diz onde ela fica de verdade
+    /// (o OneDrive, por exemplo, muda a Área de Trabalho e os Documentos de lugar). <c>Atalho</c> = pulada por segurança.
+    /// </summary>
+    public static List<PastaDaLimpeza> PastasDaLimpeza(string perfil, LimpezaConfig c)
     {
-        var lista = new List<string>();
-        if (c.Downloads) lista.Add(Path.Combine(perfil, "Downloads"));
-        if (c.AreaTrabalho) lista.Add(Path.Combine(perfil, "Desktop"));
-        if (c.Documentos) lista.Add(Path.Combine(perfil, "Documents"));
-        if (c.Temporarios) lista.Add(Path.Combine(perfil, "AppData", "Local", "Temp"));
-        return SemAtalhos(perfil, lista);
+        var lista = new List<PastaDaLimpeza>();
+        void Marcada(bool marcada, string nome, string? valorNoRegistro, params string[] partes)
+        {
+            if (!marcada) return;
+            string caminho = Path.Combine([perfil, .. partes]);
+            lista.Add(new PastaDaLimpeza(nome, caminho, valorNoRegistro, PassaPorAtalho(perfil, caminho)));
+        }
+        Marcada(c.Downloads, "Downloads", "{374DE290-123F-4565-9164-39C4925E467B}", "Downloads");
+        Marcada(c.AreaTrabalho, "Área de Trabalho", "Desktop", "Desktop");
+        Marcada(c.Documentos, "Documentos", "Personal", "Documents");
+        Marcada(c.Temporarios, "Temporários", null, "AppData", "Local", "Temp");
+        return lista;
+    }
+
+    /// <summary>
+    /// Onde a pasta fica de verdade, a partir do valor em "User Shell Folders" da conta do aluno (ex.: "%USERPROFILE%\Desktop"
+    /// ou "C:\Users\aluno\OneDrive\Área de Trabalho"). Null se não deu para saber.
+    /// </summary>
+    public static string? OndeFica(string? valorNoRegistro, string perfil)
+    {
+        if (string.IsNullOrWhiteSpace(valorNoRegistro)) return null;
+        string v = valorNoRegistro.Trim().Replace("%USERPROFILE%", Path.TrimEndingDirectorySeparator(perfil), StringComparison.OrdinalIgnoreCase);
+        if (v.Contains('%')) return null;   // outra variável: o agente (SYSTEM) não sabe o valor dela para o aluno
+        try { return Path.IsPathFullyQualified(v) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(v)) : null; }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return null; }
+    }
+
+    /// <summary>Uma linha do registro da limpeza para esta pasta (vai para o diagnóstico; nunca cita nomes de arquivos).</summary>
+    public static string Relato(PastaDaLimpeza pasta, string? ondeFica, (int Removidos, int Ficaram)? resultado)
+    {
+        string onde = ondeFica != null && !MesmoOuDentro(ondeFica, pasta.Caminho) && !MesmoOuDentro(pasta.Caminho, ondeFica)
+            ? $" ATENÇÃO: no Windows deste aluno, a {pasta.Nome} de verdade fica em {ondeFica}, e essa não é limpa."
+            : "";
+        if (pasta.Atalho) return $"{pasta.Nome}: não limpa (a pasta é um atalho para outro lugar).{onde}";
+        if (resultado is not { } r) return $"{pasta.Nome}: a pasta não existe.{onde}";
+        string ficaram = r.Ficaram == 0 ? "" : $", {r.Ficaram} ficaram (abertos em algum programa ou sem permissão)";
+        return $"{pasta.Nome}: {r.Removidos} apagados{ficaram}.{onde}";
     }
 
     /// <summary>Arquivos/pastas de dados dos navegadores (cache, histórico, cookies) dentro do perfil.</summary>
@@ -83,20 +125,25 @@ public static partial class LimpezaArquivos
     /// Nunca apaga: pasta compartilhada na rede (<paramref name="compartilhadas"/>) nem a pasta que tem uma dentro, e atalho
     /// para pasta de rede (ex.: "Trabalhos" apontando para \\servidor\trabalhos), que faz parte da sala e não é do aluno.
     /// </summary>
-    public static int EsvaziarPasta(string pasta, IReadOnlyCollection<string> excecoes, IReadOnlyCollection<string>? compartilhadas = null)
+    public static int EsvaziarPasta(string pasta, IReadOnlyCollection<string> excecoes, IReadOnlyCollection<string>? compartilhadas = null) =>
+        Esvaziar(pasta, excecoes, compartilhadas).Removidos;
+
+    /// <summary>Como <see cref="EsvaziarPasta"/>, contando também o que não saiu (arquivo aberto, sem permissão). Exceções não contam.</summary>
+    public static (int Removidos, int Ficaram) Esvaziar(string pasta, IReadOnlyCollection<string> excecoes, IReadOnlyCollection<string>? compartilhadas = null)
     {
-        if (!Directory.Exists(pasta) || EhAtalho(pasta)) return 0;
+        if (!Directory.Exists(pasta) || EhAtalho(pasta)) return (0, 0);
         compartilhadas ??= [];
-        if (compartilhadas.Any(c => MesmoOuDentro(pasta, c))) return 0;
-        int removidos = 0;
+        if (compartilhadas.Any(c => MesmoOuDentro(pasta, c))) return (0, 0);
+        int removidos = 0, ficaram = 0;
         foreach (var item in SafeEntries(pasta))
         {
             string nome = Path.GetFileName(item);
             if (nome.Length == 0 || Excecao(nome, excecoes)) continue;
             if (compartilhadas.Any(c => MesmoOuDentro(c, item)) || AtalhoDeRede(item)) continue;
             if (Remover(item)) removidos++;
+            else if (File.Exists(item) || Directory.Exists(item)) ficaram++;
         }
-        return removidos;
+        return (removidos, ficaram);
     }
 
     /// <summary><paramref name="caminho"/> é <paramref name="pasta"/> ou fica dentro dela?</summary>

@@ -47,7 +47,9 @@ static class Sessao
     public static void AtualizarLimpeza()
     {
         var config = LimpezaConfig.Carregar();
-        byte[]? papel = config.RestaurarPapelDeParede ? LerSeExiste(CaminhoPapelComposto) : null;
+        // O papel vai sempre (é dele que o "Aplicar papel de parede agora" precisa). A opção "Restaurar o papel de parede"
+        // da limpeza só decide se a LIMPEZA o recoloca, e quem confere isso é o próprio agente na hora de limpar.
+        byte[]? papel = LerSeExiste(CaminhoPapelComposto);
         // Sem logotipo: o papel de parede é só a imagem escolhida, e a tela de limpeza usa o ícone do programa.
         PacoteLimpeza = new PacoteLimpezaDados(LimpezaConfig.Existe() ? config.Serializar() : null, papel, null);
     }

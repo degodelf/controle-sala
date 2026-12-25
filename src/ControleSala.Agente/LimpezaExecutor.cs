@@ -50,16 +50,21 @@ static partial class LimpezaExecutor
             if (c.Navegadores) FecharNavegadores();
 
             // A conta vem antes: depois de assumir a conta do aluno, o agente não pode mais perguntar isso ao Windows.
-            string? conta = c.Lixeira ? ContaDaSessao() : null;
+            string? conta = ContaDaSessao();
+            var ondeFicam = OndeFicamAsPastas(conta, perfil, c);
             var compartilhadas = LimpezaArquivos.PastasCompartilhadas(); // pasta compartilhada na rede nunca é apagada
-            var (itens, bytes) = NaContaDoAluno(() => ApagarArquivos(c, perfil, conta, compartilhadas));
+            var (itens, bytes, ficaram, relato) = NaContaDoAluno(() => ApagarArquivos(c, perfil, c.Lixeira ? conta : null, compartilhadas, ondeFicam));
+            // O registro vem depois: na conta do aluno, o agente não consegue escrever no log (pasta só de administradores).
+            foreach (var linha in relato) Programa.Log($"Limpeza — {linha}");
 
             if (c.RestaurarPapelDeParede && File.Exists(CaminhoPapel) && RestaurarPapel(CaminhoPapel) is { Ok: false } papel)
                 Programa.Log($"Papel de parede não aplicado: {papel.Erro}");
 
             string extra = AgenteDefender.Iniciar(c);
             RelatoLimpeza.Registrar(new ResultadoLimpeza(inicio, DateTimeOffset.Now, automatica, pedida, true, bytes));
-            return (true, $"Limpeza concluída ({itens} itens removidos).{extra}");
+            string naoSairam = ficaram == 0 ? "" : $"; {ficaram} ficaram porque estavam abertos ou sem permissão";
+            string emOutroLugar = relato.Any(l => l.Contains("ATENÇÃO")) ? " Atenção: uma pasta marcada fica em outro lugar neste PC (veja o diagnóstico)." : "";
+            return (true, $"Limpeza concluída ({itens} itens removidos{naoSairam}).{emOutroLugar}{extra}");
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
@@ -79,15 +84,26 @@ static partial class LimpezaExecutor
     /// </summary>
     static T NaContaDoAluno<T>(Func<T> acao) => EhSystem ? LancadorNaSessao.NaContaDaSessao(acao) : acao();
 
-    static (int Itens, long Bytes) ApagarArquivos(LimpezaConfig c, string perfil, string? conta, IReadOnlyCollection<string> compartilhadas)
+    static (int Itens, long Bytes, int Ficaram, List<string> Relato) ApagarArquivos(LimpezaConfig c, string perfil, string? conta,
+        IReadOnlyCollection<string> compartilhadas, IReadOnlyDictionary<string, string> ondeFicam)
     {
-        int itens = 0;
+        int itens = 0, ficaram = 0;
         long bytes = 0;
-        foreach (var pasta in LimpezaArquivos.PastasParaEsvaziar(perfil, c))
+        var relato = new List<string>();
+        foreach (var pasta in LimpezaArquivos.PastasDaLimpeza(perfil, c))
         {
-            long antes = LimpezaArquivos.Tamanho(pasta); // medido antes e depois: exceções e arquivos em uso não contam
-            itens += LimpezaArquivos.EsvaziarPasta(pasta, c.Excecoes, compartilhadas);
-            bytes += Math.Max(0, antes - LimpezaArquivos.Tamanho(pasta));
+            string? onde = ondeFicam.GetValueOrDefault(pasta.Nome);
+            if (pasta.Atalho || !Directory.Exists(pasta.Caminho))
+            {
+                relato.Add(LimpezaArquivos.Relato(pasta, onde, null));
+                continue;
+            }
+            long antes = LimpezaArquivos.Tamanho(pasta.Caminho); // medido antes e depois: exceções e arquivos em uso não contam
+            var r = LimpezaArquivos.Esvaziar(pasta.Caminho, c.Excecoes, compartilhadas);
+            itens += r.Removidos;
+            ficaram += r.Ficaram;
+            bytes += Math.Max(0, antes - LimpezaArquivos.Tamanho(pasta.Caminho));
+            relato.Add(LimpezaArquivos.Relato(pasta, onde, r));
         }
 
         if (c.Navegadores)
@@ -105,7 +121,30 @@ static partial class LimpezaExecutor
             itens += removidos;
             bytes += liberados;
         }
-        return (itens, bytes);
+        return (itens, bytes, ficaram, relato);
+    }
+
+    /// <summary>
+    /// Onde ficam de verdade, na conta do aluno, as pastas marcadas (o OneDrive pode levar a Área de Trabalho e os Documentos
+    /// para outro lugar). Lido como SYSTEM, antes de assumir a conta do aluno. Só serve para avisar: a limpeza não segue o desvio.
+    /// </summary>
+    static Dictionary<string, string> OndeFicamAsPastas(string? sid, string perfil, LimpezaConfig c)
+    {
+        var onde = new Dictionary<string, string>();
+        if (sid == null || !EhSystem) return onde;
+        try
+        {
+            using var chave = Microsoft.Win32.Registry.Users.OpenSubKey($@"{sid}\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders");
+            if (chave == null) return onde;
+            foreach (var pasta in LimpezaArquivos.PastasDaLimpeza(perfil, c))
+            {
+                if (pasta.ValorNoRegistro == null) continue;
+                var valor = chave.GetValue(pasta.ValorNoRegistro, null, Microsoft.Win32.RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+                if (LimpezaArquivos.OndeFica(valor, perfil) is { } caminho) onde[pasta.Nome] = caminho;
+            }
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+        return onde;
     }
 
     static string? ContaDaSessao() => EhSystem ? LancadorNaSessao.ContaDaSessao() : WindowsIdentity.GetCurrent().User?.Value;

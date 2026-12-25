@@ -108,6 +108,13 @@ public partial class App : Application
         }
         base.OnStartup(e);
 
+        // Já aberto: só traz a janela dele para a frente. Dois abertos gravavam os mesmos arquivos ao mesmo tempo.
+        if (!InstanciaUnica.Assumir())
+        {
+            Shutdown(0);
+            return;
+        }
+
         // Rede de segurança: mostra um aviso em vez de fechar o programa em silêncio se algo inesperado escapar.
         DispatcherUnhandledException += (_, args) =>
         {

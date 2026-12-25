@@ -565,7 +565,7 @@ public partial class MainWindow : Window
     {
         bool navegador = ConfigJogos.Carregar().FecharNavegador;
         Comando(AcaoComando.BloquearJogos, "Bloquear jogos", ArgumentosJogos.Bloquear(navegador),
-            confirmar: navegador ? "Bloquear os jogos e FECHAR O JOGO aberto nos computadores selecionados? Fecha só a janela do navegador que estiver com jogo; quem não estiver jogando não perde nada." : null);
+            confirmar: navegador ? "Bloquear os jogos e PARAR O JOGO aberto nos computadores selecionados? A página do jogo passa a dar erro, igual aos sites bloqueados; o resto do navegador continua. Quem não estiver jogando não perde nada." : null);
     }
 
     void LiberarJogos_Click(object sender, RoutedEventArgs e)
@@ -584,7 +584,7 @@ public partial class MainWindow : Window
         c.FecharNavegador = (sender as System.Windows.Controls.MenuItem)?.IsChecked ?? !c.FecharNavegador;
         c.Salvar();
         AtualizarOpcoesJogos();
-        MostrarAviso(c.FecharNavegador ? "Ao bloquear os jogos, a janela do navegador que estiver com jogo também fecha (e continua fechando enquanto estiverem bloqueados)." : "Ao bloquear os jogos, o navegador fica aberto.");
+        MostrarAviso(c.FecharNavegador ? "Ao bloquear os jogos, o jogo aberto no navegador para: a página dá erro (e continua assim enquanto estiverem bloqueados)." : "Ao bloquear os jogos, o jogo que já estiver aberto no navegador não é parado.");
     }
 
     void OpcaoBloquearAoLigar_Click(object sender, RoutedEventArgs e)
@@ -621,7 +621,7 @@ public partial class MainWindow : Window
             "Ficam liberados os educativos: Escola Games, Wordwall, Kahoot, Scratch, Code.org, GeoGebra, Khan Academy, " +
             "Minecraft Education, Duolingo e outros.\n\n" +
             "Jogo de navegador que já carregou inteiro pode continuar até o aluno fechar a aba. Para cortar na hora, marque " +
-            "\"Fechar jogo ao bloquear\": fecha só a janela do navegador com jogo (pelo nome do jogo na aba), inclusive jogo dentro do Scratch ou do Google Sites.\n\n" +
+            "\"Fechar jogo ao bloquear\": a aba com jogo (reconhecida pelo nome do jogo) passa a dar erro, igual aos sites bloqueados, e o resto do navegador continua. Jogo dentro do Google Sites ou do Scratch fecha a janela. Extensão de jogo do navegador é desativada, e a loja de extensões fica bloqueada junto com os jogos.\n\n" +
             "\"Liberar por 10/15/30 minutos\": o computador do aluno volta a bloquear sozinho, mesmo com este programa fechado.\n" +
             "\"Bloquear ao ligar os computadores\": os jogos começam bloqueados sempre que alguém entra no Windows.\n" +
             "O bloqueio continua depois de reiniciar, até você liberar.",

@@ -322,6 +322,57 @@ public sealed class LimpezaArquivosTestes : IDisposable
     }
 
     [Fact]
+    public void Arquivo_aberto_conta_como_ficou_e_o_resto_sai()
+    {
+        string aberto = Criar("perfil", "Desktop", "trabalho.docx");
+        Criar("perfil", "Desktop", "foto.png");
+        Criar("perfil", "Desktop", "pasta", "dentro.txt");
+        using (new FileStream(aberto, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var r = LimpezaArquivos.Esvaziar(Path.Combine(_raiz, "perfil", "Desktop"), []);
+            Assert.Equal((2, 1), r);
+        }
+        Assert.True(File.Exists(aberto));
+    }
+
+    [Fact]
+    public void Excecao_nao_conta_como_ficou()
+    {
+        Criar("perfil", "Documents", "Trabalhos", "a.txt");
+        Assert.Equal((0, 0), LimpezaArquivos.Esvaziar(Path.Combine(_raiz, "perfil", "Documents"), ["Trabalhos"]));
+    }
+
+    [Theory]
+    [InlineData(@"%USERPROFILE%\Desktop", @"C:\Users\PC 17\Desktop")]
+    [InlineData(@"%userprofile%\OneDrive\Área de Trabalho", @"C:\Users\PC 17\OneDrive\Área de Trabalho")]
+    [InlineData(@"C:\Users\PC 17\OneDrive\Documentos\", @"C:\Users\PC 17\OneDrive\Documentos")]
+    [InlineData(@"D:\Alunos\Desktop", @"D:\Alunos\Desktop")]
+    [InlineData(@"%OneDrive%\Desktop", null)]
+    [InlineData("", null)]
+    [InlineData(@"Desktop", null)]
+    public void Onde_fica_le_o_valor_do_registro_com_a_pasta_do_aluno(string valor, string? esperado) =>
+        Assert.Equal(esperado, LimpezaArquivos.OndeFica(valor, @"C:\Users\PC 17"));
+
+    [Fact]
+    public void Relato_de_cada_pasta_avisa_o_que_ficou_e_onde_a_pasta_fica_de_verdade()
+    {
+        var c = new LimpezaConfig { Downloads = true, AreaTrabalho = true, Documentos = true, Temporarios = false };
+        var pastas = LimpezaArquivos.PastasDaLimpeza(@"C:\Users\aluno", c);
+        Assert.Equal(["Downloads", "Área de Trabalho", "Documentos"], pastas.Select(p => p.Nome));
+        var (downloads, area, documentos) = (pastas[0], pastas[1], pastas[2]);
+
+        Assert.Equal("Downloads: 5 apagados.", LimpezaArquivos.Relato(downloads, @"C:\Users\aluno\Downloads", (5, 0)));
+        Assert.Equal("Documentos: 3 apagados, 2 ficaram (abertos em algum programa ou sem permissão).",
+            LimpezaArquivos.Relato(documentos, null, (3, 2)));
+        string noOneDrive = LimpezaArquivos.Relato(area, @"C:\Users\aluno\OneDrive\Área de Trabalho", (0, 0));
+        Assert.StartsWith("Área de Trabalho: 0 apagados. ATENÇÃO:", noOneDrive);
+        Assert.Contains(@"C:\Users\aluno\OneDrive\Área de Trabalho", noOneDrive);
+        Assert.Equal("Documentos: a pasta não existe.", LimpezaArquivos.Relato(documentos, null, null));
+        Assert.Equal("Downloads: não limpa (a pasta é um atalho para outro lugar).",
+            LimpezaArquivos.Relato(downloads with { Atalho = true }, null, null));
+    }
+
+    [Fact]
     public void Pastas_para_esvaziar_segue_a_config()
     {
         var c = new LimpezaConfig { Downloads = true, AreaTrabalho = false, Documentos = true, Temporarios = true };

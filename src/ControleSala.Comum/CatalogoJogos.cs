@@ -82,6 +82,8 @@ public static class CatalogoJogos
         "cubitalife.com", "geometrylitepc.net", "geodash.org", "unlockedgdbrowser.com", "724fun.com", "dinogame.gg",
         "frvr.com", "playgama.com", "jam.gg", "plarium.com", "runescape.com", "primarygames.com", "games.lol",
         "brawlhalla.com", "mirageonlineclassic.com", "sycesgameshack.com", "ezechax.club",
+        "play.unity.com", "geometrylite-22.github.io", "geometry-dash-unbanned.github.io", "unblockedgames64.github.io",
+        "thefenomeno.com", // simulador de carreira no futebol; continua rodando sem internet depois de aberto
     ];
 
     /// <summary>Jogos instalados (nome do processo, sem .exe): fechados na hora e enquanto os jogos estiverem bloqueados.</summary>

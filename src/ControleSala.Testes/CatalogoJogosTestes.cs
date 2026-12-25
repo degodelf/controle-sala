@@ -61,6 +61,7 @@ public class CatalogoJogosTestes
     [InlineData("www.cubitalife.com")]
     [InlineData("geometrylitepc.net")]
     [InlineData("geodash.org")]
+    [InlineData("www.thefenomeno.com")]
     public void Sites_da_lista_e_subdominios_sao_jogo(string site) => Assert.True(CatalogoJogos.EhJogo(site, []));
 
     [Theory]
@@ -248,4 +249,79 @@ public class CatalogoJogosTestes
     [InlineData("ControleSala.Agente", false)]
     [InlineData("", false)]
     public void Programa_de_jogo_pelo_nome(string nome, bool jogo) => Assert.Equal(jogo, CatalogoJogos.ProgramaDeJogo(nome));
+
+    static bool NadaBloqueado(string _) => false;
+    static bool TudoBloqueado(string _) => true;
+
+    [Fact]
+    public void Aba_de_jogo_em_site_bloqueado_e_recarregada_para_dar_erro()
+    {
+        var r = AbaDeJogo.Decidir("geodash.org/play", "Geometry Dash - Google Chrome", TudoBloqueado);
+        Assert.Equal(AbaDeJogo.Acao.Recarregar, r.Acao);
+        Assert.Equal("geodash.org", r.Host);
+    }
+
+    [Fact]
+    public void Aba_de_jogo_em_site_novo_bloqueia_o_endereco_e_recarrega()
+    {
+        var r = AbaDeJogo.Decidir("https://www.cubitalife.com/jogo", "Geometry Dash Lite - Google Chrome", NadaBloqueado);
+        Assert.Equal(AbaDeJogo.Acao.BloquearERecarregar, r.Acao);
+        Assert.Equal("cubitalife.com", r.Host);
+    }
+
+    [Fact]
+    public void Pagina_de_erro_nao_e_recarregada_de_novo()
+    {
+        Assert.Equal(AbaDeJogo.Acao.Nada, AbaDeJogo.Decidir("geodash.org", "geodash.org - Google Chrome", TudoBloqueado).Acao);
+        Assert.True(AbaDeJogo.PaginaDeErro("www.geodash.org — Mozilla Firefox", "geodash.org"));
+        Assert.False(AbaDeJogo.PaginaDeErro("Geometry Dash Lite - Google Chrome", "geodash.org"));
+    }
+
+    [Theory]
+    [InlineData("google.com/search?q=geometry+dash", "geometry dash - Pesquisa Google - Google Chrome")]
+    [InlineData("youtube.com/watch?v=abc", "Geometry Dash nível impossível - YouTube - Google Chrome")]
+    [InlineData("pt.wikipedia.org/wiki/Geometry_Dash", "Geometry Dash – Wikipédia - Google Chrome")]
+    [InlineData("scratch.mit.edu/projects/123", "Meu projeto - Scratch")]  // título sem jogo nem chega aqui, mas não fecha
+    public void Busca_video_e_enciclopedia_com_nome_de_jogo_nao_sao_tocados(string endereco, string titulo)
+    {
+        var acao = AbaDeJogo.Decidir(endereco, titulo, NadaBloqueado).Acao;
+        Assert.True(acao is AbaDeJogo.Acao.Nada or AbaDeJogo.Acao.Fechar);
+        if (!endereco.StartsWith("scratch")) Assert.Equal(AbaDeJogo.Acao.Nada, acao);
+    }
+
+    [Theory]
+    [InlineData("sites.google.com/view/drive-m-7-home/new-games/geometry-dash")]
+    [InlineData("scratch.mit.edu/projects/105500895")]
+    public void Jogo_dentro_do_google_sites_ou_do_scratch_fecha_a_janela(string endereco) =>
+        Assert.Equal(AbaDeJogo.Acao.Fechar, AbaDeJogo.Decidir(endereco, "Geometry Dash - Google Chrome", NadaBloqueado).Acao);
+
+    [Fact]
+    public void Extensao_de_jogo_e_desativada()
+    {
+        var r = AbaDeJogo.Decidir("chrome-extension://abcdefghijklmnopabcdefghijklmnop/index.html", "Geometry Dash Unblocked", NadaBloqueado);
+        Assert.Equal(AbaDeJogo.Acao.BloquearExtensao, r.Acao);
+        Assert.Equal("abcdefghijklmnopabcdefghijklmnop", r.Extensao);
+        Assert.Equal(AbaDeJogo.Acao.BloquearExtensao, AbaDeJogo.Decidir("extension://abcdefghijklmnopabcdefghijklmnop/a.html", "Roblox", NadaBloqueado).Acao);
+    }
+
+    [Fact]
+    public void Sem_endereco_firefox_por_exemplo_fecha_a_janela() =>
+        Assert.Equal(AbaDeJogo.Acao.Fechar, AbaDeJogo.Decidir(null, "Geometry Dash — Mozilla Firefox", NadaBloqueado).Acao);
+
+    [Fact]
+    public void Lojas_de_extensoes_entram_no_bloqueio_e_nao_sao_sites_comuns_da_escola()
+    {
+        Assert.Contains("chromewebstore.google.com", AbaDeJogo.LojasDeExtensoes);
+        foreach (var e in CatalogoJogos.Educativos) Assert.DoesNotContain(e, AbaDeJogo.LojasDeExtensoes);
+    }
+
+    [Fact]
+    public void Site_de_jogo_da_lista_dentro_de_portal_comum_tambem_recarrega()
+    {
+        // jogos.uol.com.br está na lista, mesmo sendo do UOL (que é um site comum)
+        Assert.Equal(AbaDeJogo.Acao.Recarregar, AbaDeJogo.Decidir("jogos.uol.com.br/x", "Jogo - Google Chrome", TudoBloqueado).Acao);
+        // título sem nome de jogo, mas site de jogo da lista (o thefenomeno.com continua rodando sem internet)
+        Assert.Equal(AbaDeJogo.Acao.Recarregar,
+            AbaDeJogo.Decidir("www.thefenomeno.com", "THE FENÔMENO — Simulador de Carreira no Futebol | thefenomeno.com - Google Chrome", TudoBloqueado).Acao);
+    }
 }

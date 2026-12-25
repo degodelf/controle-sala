@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -106,7 +107,10 @@ public sealed class RepositorioRelatorios(string? pasta = null)
     public string CaminhoHtml(RelatorioLimpeza r) => Caminho(r.Id, "html");
 
     /// <summary>Os relatórios guardados, do mais novo para o mais antigo.</summary>
-    public List<RelatorioLimpeza> Listar()
+    public List<RelatorioLimpeza> Listar() => Listar(ignorarPreso: true);
+
+    /// <param name="ignorarPreso">False para gravar: pular um relatório que está em uso criaria outro, com os PCs divididos entre os dois.</param>
+    List<RelatorioLimpeza> Listar(bool ignorarPreso)
     {
         var lista = new List<RelatorioLimpeza>();
         if (!Directory.Exists(Pasta)) return lista;
@@ -114,21 +118,53 @@ public sealed class RepositorioRelatorios(string? pasta = null)
         {
             try
             {
-                if (JsonSerializer.Deserialize<RelatorioLimpeza>(File.ReadAllText(arquivo)) is { } r) lista.Add(r);
+                if (JsonSerializer.Deserialize<RelatorioLimpeza>(Insistir(() => File.ReadAllText(arquivo))) is { } r) lista.Add(r);
             }
-            catch (Exception ex) when (ex is JsonException or IOException)
+            catch (JsonException)
             {
                 // arquivo danificado: ignora
+            }
+            catch (Exception ex) when (ignorarPreso && ex is (IOException or UnauthorizedAccessException))
+            {
+                // em uso por outro programa (antivírus, backup): fica de fora só desta vez
             }
         }
         lista.Sort((a, b) => b.Inicio.CompareTo(a.Inicio));
         return lista;
     }
 
-    /// <summary>Junta o resultado de um PC ao relatório daquela limpeza. Null se nada mudou: o agente reenvia o último resultado a cada conexão.</summary>
+    /// <summary>
+    /// Junta o resultado de um PC ao relatório daquela limpeza. Null se nada mudou (o agente reenvia o último resultado a cada
+    /// conexão) ou se não deu para gravar agora: nesse caso ele entra na próxima conexão do PC, e o professor não vê erro nenhum.
+    /// </summary>
     public RelatorioLimpeza? Registrar(string computador, ResultadoLimpeza resultado, string escola, string sala)
     {
-        var lista = Listar();
+        // Duas pessoas usando o mesmo PC podem ter o programa aberto duas vezes: um grava de cada vez.
+        using var vez = new Mutex(false, NomeDaVez());
+        bool minhaVez;
+        try { minhaVez = vez.WaitOne(TimeSpan.FromSeconds(2)); }
+        catch (AbandonedMutexException) { minhaVez = true; }   // o outro fechou no meio da gravação
+        if (!minhaVez) return null;
+        try
+        {
+            return Gravar(computador, resultado, escola, sala);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+        finally
+        {
+            vez.ReleaseMutex();
+        }
+    }
+
+    string NomeDaVez() => @"Local\ControleSala.Relatorios."
+        + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(Pasta).ToUpperInvariant())).AsSpan(0, 8));
+
+    RelatorioLimpeza? Gravar(string computador, ResultadoLimpeza resultado, string escola, string sala)
+    {
+        var lista = Listar(ignorarPreso: false);
         var relatorio = lista.FirstOrDefault(r => (r.Inicio - resultado.Inicio).Duration() <= JanelaDeUmaLimpeza);
         if (relatorio == null)
         {
@@ -145,18 +181,44 @@ public sealed class RepositorioRelatorios(string? pasta = null)
         else relatorio.Linhas.Add(linha);
 
         Directory.CreateDirectory(Pasta);
-        File.WriteAllText(Caminho(relatorio.Id, "json"), JsonSerializer.Serialize(relatorio));
-        File.WriteAllText(CaminhoHtml(relatorio), relatorio.GerarHtml());
+        // O .json por último: é ele que diz "este PC já entrou". Se o .html falhar, o reenvio do agente refaz os dois.
+        Trocar(CaminhoHtml(relatorio), relatorio.GerarHtml());
+        Trocar(Caminho(relatorio.Id, "json"), JsonSerializer.Serialize(relatorio));
         ApagarExcedentes();
         return relatorio;
+    }
+
+    /// <summary>Troca o arquivo inteiro de uma vez: quem estiver lendo nunca pega um relatório pela metade.</summary>
+    static void Trocar(string caminho, string texto)
+    {
+        string temporario = caminho + ".tmp";
+        Insistir(() => { File.WriteAllText(temporario, texto); return true; });
+        Insistir(() => { File.Move(temporario, caminho, overwrite: true); return true; });
+    }
+
+    /// <summary>Arquivo em uso costuma ser por um instante (antivírus conferindo o que acabou de ser gravado): tenta mais algumas vezes.</summary>
+    static T Insistir<T>(Func<T> acao)
+    {
+        for (int tentativa = 1; ; tentativa++)
+        {
+            try { return acao(); }
+            catch (Exception ex) when (tentativa < 5 && ex is (IOException or UnauthorizedAccessException)) { Thread.Sleep(40); }
+        }
     }
 
     void ApagarExcedentes()
     {
         foreach (var antigo in Listar().Skip(Guardados))
         {
-            File.Delete(Caminho(antigo.Id, "json"));
-            File.Delete(Caminho(antigo.Id, "html"));
+            try
+            {
+                File.Delete(Caminho(antigo.Id, "json"));
+                File.Delete(Caminho(antigo.Id, "html"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // aberto no navegador ou no antivírus: sai na próxima limpeza
+            }
         }
     }
 }

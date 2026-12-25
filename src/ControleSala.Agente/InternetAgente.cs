@@ -20,6 +20,37 @@ static class InternetAgente
         _servidor = servidor;
         lock (_trava) _situacao = Conferir(Carregar());
         servidor.EstadoInternet = () => Protocolo.MontarEstadoInternet(Situacao);
+        AjustarVigia();
+    }
+
+    static System.Threading.Timer? _vigia;
+    static int _vigiando;
+
+    /// <summary>
+    /// Com a internet toda bloqueada, a aba de jogo aberta também para (a cada 3 s, recarrega para o erro): tem jogo que continua
+    /// rodando sem internet depois de aberto. As outras abas não são tocadas. Com os jogos bloqueados, quem cuida é o botão Jogos.
+    /// </summary>
+    static void AjustarVigia()
+    {
+        bool toda = Situacao == SituacaoInternet.Toda;
+        if (toda && _vigia == null)
+            _vigia = new System.Threading.Timer(_ =>
+            {
+                if (Situacao != SituacaoInternet.Toda || JogosAgente.Bloqueados) return;
+                if (Interlocked.Exchange(ref _vigiando, 1) == 1) return;
+                try
+                {
+                    int n = JanelasDeJogo.Tratar(soInternet: true);
+                    if (n > 0) Programa.Log($"Internet bloqueada: parou {n} jogo(s) aberto(s) no navegador.");
+                }
+                catch (Exception ex) { Programa.Log($"Internet: {ex.Message}"); }
+                finally { Volatile.Write(ref _vigiando, 0); }
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3));
+        else if (!toda && _vigia != null)
+        {
+            _vigia.Dispose();
+            _vigia = null;
+        }
     }
 
     public static SituacaoInternet Situacao { get { lock (_trava) return _situacao; } }
@@ -39,6 +70,7 @@ static class InternetAgente
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
         _servidor?.TransmitirControle(Protocolo.MontarEstadoInternet(situacao));
+        AjustarVigia();
     }
 
     static SituacaoInternet Carregar()

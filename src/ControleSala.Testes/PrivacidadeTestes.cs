@@ -289,6 +289,36 @@ public sealed class RelatoriosTestes : IDisposable
         Assert.Equal(RepositorioRelatorios.Guardados, Novo().Listar().Count);
     }
 
+    /// <summary>Erro real (15/12/2026): programa aberto duas vezes no PC da professora, os dois gravando o resultado dos 18 PCs ao mesmo tempo.</summary>
+    [Fact]
+    public async Task Dois_programas_abertos_gravam_o_mesmo_relatorio_sem_erro_e_sem_perder_pc()
+    {
+        var resultados = Enumerable.Range(1, 18).Select(n => (Nome: $"PC{n:00}", Limpeza(Base.AddSeconds(n)))).ToList();
+        void Programa()
+        {
+            var repo = Novo();
+            foreach (var (nome, limpeza) in resultados) repo.Registrar(nome, limpeza, "Escola", "Lab");
+        }
+        await Task.WhenAll(Task.Run(Programa), Task.Run(Programa));
+
+        var r = Assert.Single(Novo().Listar());
+        Assert.Equal(18, r.Linhas.Count);
+    }
+
+    [Fact]
+    public void Relatorio_preso_por_outro_programa_nao_da_erro_e_entra_quando_o_agente_reenviar()
+    {
+        var repo = Novo();
+        repo.Registrar("PC 01", Limpeza(Base), "Escola", "Lab");
+        string json = Directory.GetFiles(_pasta, "*.json").Single();
+        using (new FileStream(json, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            Assert.Null(repo.Registrar("PC 02", Limpeza(Base.AddMinutes(1)), "Escola", "Lab"));
+
+        Assert.Single(Assert.Single(Novo().Listar()).Linhas);   // não criou outro relatório nem estragou o que havia
+        Assert.NotNull(repo.Registrar("PC 02", Limpeza(Base.AddMinutes(1)), "Escola", "Lab"));
+        Assert.Equal(2, Assert.Single(Novo().Listar()).Linhas.Count);
+    }
+
     [Fact]
     public void Html_tem_barra_em_gb_por_pc_e_total_no_final()
     {

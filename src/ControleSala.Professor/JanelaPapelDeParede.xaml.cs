@@ -107,9 +107,11 @@ public partial class JanelaPapelDeParede : Window
             PapelDeParede.SalvarPng(PapelDeParede.Compor(_config, _fundo), Sessao.CaminhoPapelComposto);
             Sessao.AtualizarLimpeza();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Sem permissão para gravar a configuração: não impede de fechar a janela.
+            // Não impede de fechar a janela, mas avisa: sem isso o "Aplicar papel de parede agora" não teria a imagem nova.
+            MessageBox.Show($"Não foi possível guardar o papel de parede: {ex.Message}",
+                "Papel de parede da sala", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

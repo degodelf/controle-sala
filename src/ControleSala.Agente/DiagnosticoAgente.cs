@@ -32,6 +32,7 @@ static class DiagnosticoAgente
         }
         catch (Exception ex) { sb.AppendLine($"Placa de vídeo: (não foi possível ler: {ex.Message})"); }
         sb.AppendLine($"Captura da tela: {(Programa.CapturaSimples ? "simples (a placa de vídeo não aceita a rápida)" : "rápida")}");
+        sb.AppendLine($"Proxy de quem está no PC: {ProxyDoUsuario()}");
         Tentar(sb, "Placas de rede", Rede);
         Tentar(sb, $"Eventos de erro/aviso do Windows (últimos {PeriodoEventos.TotalDays:0} dias, mais recentes primeiro)", Eventos);
         string pastaLogs = Path.Combine(Path.GetDirectoryName(ConfigAgente.CaminhoPadrao)!, "logs");
@@ -104,5 +105,27 @@ static class DiagnosticoAgente
             texto = "(...início cortado...)" + Environment.NewLine + (quebra >= 0 ? texto[(quebra + 1)..] : texto);
         }
         return texto;
+    }
+
+    /// <summary>
+    /// O proxy configurado no Windows de quem está usando o PC. Proxy dentro da rede da escola (10.x, 192.168.x) passaria por
+    /// fora do "Bloquear TODA a internet", que corta só os endereços da internet: aqui dá para conferir.
+    /// </summary>
+    static string ProxyDoUsuario()
+    {
+        try
+        {
+            if (LancadorNaSessao.ContaDaSessao() is not { } sid) return "ninguém entrou no Windows";
+            using var chave = Microsoft.Win32.Registry.Users.OpenSubKey($@"{sid}\Software\Microsoft\Windows\CurrentVersion\Internet Settings");
+            if (chave is null) return "sem configuração";
+            var partes = new List<string>();
+            if (chave.GetValue("ProxyEnable") is int ligado && ligado != 0) partes.Add($"servidor {chave.GetValue("ProxyServer")}");
+            if (chave.GetValue("AutoConfigURL") is string pac && pac.Length > 0) partes.Add($"script {pac}");
+            return partes.Count == 0 ? "nenhum (conexão direta)" : string.Join("; ", partes);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return $"(não foi possível ler: {ex.Message})";
+        }
     }
 }

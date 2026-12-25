@@ -22,6 +22,10 @@ static class JogosAgente
         public bool BloquearAoLigar { get; set; }
         public DateTime? UltimoLogonUtc { get; set; }
         public List<string> Aprendidos { get; set; } = [];
+        /// <summary>Endereços de abas com jogo (pelo título) que não estavam na lista. Valem até liberar os jogos.</summary>
+        public List<string> AprendidosPeloTitulo { get; set; } = [];
+        /// <summary>Extensões de jogo achadas abertas no navegador (desativadas até liberar os jogos).</summary>
+        public List<string> ExtensoesBloqueadas { get; set; } = [];
     }
 
     const int MaximoAprendidos = 500;
@@ -105,7 +109,7 @@ static class JogosAgente
         var (navegador, _, _) = ArgumentosJogos.Ler(argumento);
         string? erro = Bloquear(navegador, motivo: "professor");
         string texto = !navegador ? "Jogos bloqueados."
-            : _ultimasFechadas > 0 ? $"Jogos bloqueados e {_ultimasFechadas} janela(s) com jogo fechada(s)."
+            : _ultimasFechadas > 0 ? $"Jogos bloqueados e {_ultimasFechadas} jogo(s) aberto(s) parado(s)."
             : "Jogos bloqueados (nenhum jogo aberto no navegador).";
         return erro is null ? (true, texto) : (true, $"{texto} (só pelo hosts: {erro})");
     }
@@ -114,13 +118,18 @@ static class JogosAgente
     public static (bool, string) ComandoLiberar(string argumento)
     {
         int minutos = ArgumentosJogos.Ler(argumento).Minutos;
+        bool tinhaExtensoes;
         lock (_trava)
         {
             _s.Usado = true;
             _s.Bloqueados = false;
             _s.LiberadosAteUtc = minutos > 0 ? DateTime.UtcNow.AddMinutes(minutos) : null;
+            _s.AprendidosPeloTitulo.Clear();
+            tinhaExtensoes = _s.ExtensoesBloqueadas.Count > 0;
+            _s.ExtensoesBloqueadas.Clear();
             Salvar();
         }
+        if (tinhaExtensoes) ExtensoesDeJogo.Aplicar([]);
         PararVigiaDeProgramas();
         string? erro = TirarBloqueio();
         AgendarFimDaLiberacao();
@@ -186,7 +195,11 @@ static class JogosAgente
 
     static string? AplicarBloqueioSemTrava(List<string> aprendidos)
     {
-        var dominios = CatalogoJogos.Dominios.Concat(aprendidos).Distinct(StringComparer.Ordinal).ToList();
+        List<string> peloTitulo;
+        lock (_trava) peloTitulo = [.. _s.AprendidosPeloTitulo];
+        // As lojas de extensões entram junto: extensão de jogo é um jeito fácil de escapar do bloqueio.
+        var dominios = CatalogoJogos.Dominios.Concat(aprendidos).Concat(peloTitulo).Concat(AbaDeJogo.LojasDeExtensoes)
+            .Distinct(StringComparer.Ordinal).ToList();
         try
         {
             if (Comandos.MudarHosts(atual => Sites.MontarHosts(atual, dominios, CatalogoJogos.InicioHosts, CatalogoJogos.FimHosts)))
@@ -253,9 +266,49 @@ static class JogosAgente
 
     static int FecharJanelasDeJogo()
     {
-        int n = JanelasDeJogo.Fechar();
-        if (n > 0) Programa.Log($"Jogos bloqueados: fechou {n} janela(s) do navegador com jogo.");
+        int n = JanelasDeJogo.Tratar();
+        if (n > 0) Programa.Log($"Jogos bloqueados: parou {n} jogo(s) aberto(s) no navegador.");
         return n;
+    }
+
+    /// <summary>O PC já bloqueia este endereço como jogo (lista pronta, aprendido pelo nome ou pelo título)?</summary>
+    public static bool HostBloqueado(string host)
+    {
+        HashSet<string> todos;
+        lock (_trava) todos = new([.. CatalogoJogos.Dominios, .. _s.Aprendidos, .. _s.AprendidosPeloTitulo], StringComparer.Ordinal);
+        return FiltroPorNome.JaBloqueado(host, todos, []);
+    }
+
+    /// <summary>Aba com jogo num endereço que não estava na lista: bloqueia esse endereço (até liberar os jogos).</summary>
+    public static void AprenderPeloTitulo(string host)
+    {
+        List<string> aprendidos;
+        lock (_trava)
+        {
+            if (!_s.Bloqueados || _s.AprendidosPeloTitulo.Contains(host)) return;
+            _s.AprendidosPeloTitulo.Add(host);
+            if (_s.AprendidosPeloTitulo.Count > 200) _s.AprendidosPeloTitulo.RemoveAt(0);
+            aprendidos = [.. _s.Aprendidos];
+            Salvar();
+        }
+        var enderecos = CacheDns.Enderecos([host, "www." + host]); // antes do bloqueio: depois o nome já não resolve
+        AplicarBloqueio(aprendidos);
+        ConexoesTcp.DerrubarPorUmTempo(enderecos);
+    }
+
+    /// <summary>Extensão de jogo aberta no navegador: o navegador desativa (até liberar os jogos).</summary>
+    public static void BloquearExtensao(string id)
+    {
+        List<string> lista;
+        lock (_trava)
+        {
+            if (_s.ExtensoesBloqueadas.Contains(id)) return;
+            _s.ExtensoesBloqueadas.Add(id);
+            lista = [.. _s.ExtensoesBloqueadas];
+            Salvar();
+        }
+        ExtensoesDeJogo.Aplicar(lista);
+        Programa.Log("Jogos bloqueados: desativou uma extensão de jogo do navegador.");
     }
 
     static void PararVigiaDeProgramas()
@@ -375,6 +428,7 @@ static class JogosAgente
     public static void Remover()
     {
         TirarBloqueio();
+        ExtensoesDeJogo.Aplicar([]);
         try { if (File.Exists(Caminho)) File.Delete(Caminho); } catch (IOException) { }
     }
 }

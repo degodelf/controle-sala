@@ -216,10 +216,15 @@ bloqueados, sites novos com cara de jogo (cópias do Friv, "unblocked games") s�
 liberados (Escola Games, Wordwall, Kahoot, Scratch, Code.org, GeoGebra, Khan Academy, Minecraft Education...). Fica separado
 da lista de sites: **Liberar jogos** não tira os sites bloqueados, e **Liberar a internet** não libera os jogos. Dá para
 **liberar por 10, 15 ou 30 minutos** (o PC do aluno volta a bloquear sozinho, mesmo com o programa do professor fechado),
-**fechar jogo ao bloquear** (fecha só a janela do navegador que está com jogo, pelo nome do jogo na aba — inclusive jogo dentro
-do Scratch ou do Google Sites — e continua fechando enquanto os jogos estiverem bloqueados) e **bloquear ao ligar os computadores** (os
+**fechar jogo ao bloquear** (a aba com jogo, reconhecida pelo nome do jogo, passa a dar erro igual aos sites bloqueados e o
+resto do navegador continua; jogo dentro do Google Sites ou do Scratch fecha a janela; extensão de jogo é desativada e a loja
+de extensões fica bloqueada junto) e **bloquear ao ligar os computadores** (os
 jogos começam bloqueados sempre que alguém entra no Windows). O bloqueio continua depois de reiniciar, até o professor
 liberar. A lista pronta tem cerca de 250 sites (e pega cópias pelo nome); site que faltar vai na lista de sites bloqueados.
+
+**Bloquear TODA a internet e jogos abertos (a partir da 0.9.0):** alguns jogos de navegador continuam rodando sem internet
+depois de abertos (ex.: thefenomeno.com). Com a internet toda bloqueada, a aba de jogo aberta (reconhecida pelo endereço ou
+pelo nome do jogo) é recarregada e dá erro; as outras abas não são tocadas.
 
 **Selos no quadrinho do PC (a partir da 0.8.6):** o controle mostra os jogos e o globo mostra a internet: **verde** =
 liberado, **vermelho** = bloqueado (a internet toda ou só os sites da lista). Os selos aparecem assim que o PC conecta
@@ -249,6 +254,11 @@ junta tudo com o `conexoes.log` do professor num .zip na Área de Trabalho. Não
 aluno, não como SYSTEM, e atalhos de pasta (junções) não são seguidos. O professor escolhe o que apagar na conta do
 aluno (Downloads, Área de Trabalho, Documentos, histórico/cache/cookies dos navegadores, Lixeira, %TEMP%), exceções
 (pastas/arquivos a preservar), se **restaura o papel de parede** e a **agenda** (dias da semana + horário).
+A partir da 0.9.2, cada limpeza anota no `agente.log` (e portanto no diagnóstico) o que aconteceu em **cada pasta marcada**:
+quantos itens saíram, quantos **ficaram** (arquivo aberto em algum programa ou sem permissão), se a pasta não existe ou se
+foi pulada por ser um atalho, e se a pasta **fica em outro lugar** naquele Windows (por exemplo, Área de Trabalho ou
+Documentos no OneDrive), caso em que a limpeza ainda não mexe nela. O professor vê o resumo no resultado ("N ficaram...").
+Nunca anota nomes de arquivos.
 Também pode **atualizar o Windows Defender** e **fazer uma verificação** (rápida ou completa) depois da limpeza: o Defender
 roda em segundo plano, a verificação acontece mesmo se a atualização falhar, e o resultado de cada PC aparece em
 **Computadores > Situação do Windows Defender**. **Pausar** / **Retomar**, no alto da janela, vale na hora para os
@@ -338,11 +348,21 @@ e aparece um aviso perto do relógio. Enviar de novo um arquivo com o mesmo nome
 ## Papel de parede da sala
 
 No Professor, botão **Papel de parede...**: escolha a imagem de fundo e a resolução dos PCs, veja a prévia e salve o
-PNG. Também dá para gerar sem janela:
+PNG. Ao fechar a janela, o papel vai para os alunos; **Sala > Aplicar papel de parede agora** coloca na hora. A opção
+"Restaurar o papel de parede" da limpeza só decide se a limpeza o recoloca (a partir da 0.9.1, desmarcá-la não impede
+mais o "Aplicar agora"). Também dá para gerar sem janela:
 
 ```bash
 ControleSala.Professor.exe --gerar-papel-de-parede saida.png [--config arquivo.json]
 ```
+
+## Aberto uma vez só (a partir da 0.9.2)
+
+O programa do professor abre **uma vez só** por conta do Windows. Clicar no ícone com ele já aberto traz a janela que já
+estava aberta para a frente. Antes, aberto duas vezes, os dois conectavam em todos os PCs e gravavam os mesmos arquivos ao
+mesmo tempo (aparecia o erro "o arquivo está sendo usado por outro processo" no relatório de limpeza). O relatório de
+limpeza também passou a ser gravado com segurança: se o arquivo estiver em uso, o resultado do PC entra na próxima vez que
+ele conectar, sem mensagem de erro.
 
 ## Professores
 
